@@ -1,0 +1,19 @@
+{
+  "name": "7-0-writing-ios",
+  "version": "1.0.0",
+  "description": "7.0 Writing — IELTS Writing Task 1 & Task 2 iOS App (.ipa)",
+  "main": "www/index.html",
+  "scripts": {
+    "ios:init": "npx cap add ios",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.0.0",
+    "@capacitor/ios": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.0.0"
+  }
+}

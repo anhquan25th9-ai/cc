@@ -1,0 +1,10 @@
+{
+  "appId": "com.writing70.ielts",
+  "appName": "7.0 Writing",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#f8fafc"
+  }
+}
