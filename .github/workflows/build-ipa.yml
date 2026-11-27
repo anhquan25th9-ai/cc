@@ -2,12 +2,12 @@ name: Build Unsigned iOS IPA (7.0 Writing)
 
 on:
   push:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build-ipa:
-    runs-on: macos-14
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,39 +17,31 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Prepare web assets folder (www)
+      - name: Prepare www folder & Capacitor config
         run: |
-          # Hỗ trợ cả trường hợp bạn up thư mục www/ hoặc up trực tiếp index.html ở thư mục gốc
-          if [ ! -d "www" ]; then
-            mkdir -p www/icons
-            [ -f "index.html" ] && cp index.html www/
-            [ -f "manifest.webmanifest" ] && cp manifest.webmanifest www/
-            [ -f "sw.js" ] && cp sw.js www/
-            [ -f "tailwindcss.min.js" ] && cp tailwindcss.min.js www/
-            [ -d "icons" ] && cp -r icons/* www/icons/ || true
-          fi
+          mkdir -p www/icons
+          # Gom file dù để ở thư mục gốc hay trong thư mục con
+          find . -maxdepth 2 -name "index.html" -not -path "./www/*" -exec cp {} www/index.html \;
+          find . -maxdepth 2 -name "manifest.webmanifest" -not -path "./www/*" -exec cp {} www/ \;
+          find . -maxdepth 2 -name "sw.js" -not -path "./www/*" -exec cp {} www/ \;
+          find . -maxdepth 2 -name "tailwindcss.min.js" -not -path "./www/*" -exec cp {} www/ \;
+          find . -maxdepth 3 -name "icon-*.png" -not -path "./www/*" -exec cp {} www/icons/ \;
 
-      - name: Ensure package.json & capacitor.config.json exist
-        run: |
-          if [ ! -f "package.json" ]; then
-            cat > package.json << 'EOF'
+          cat > package.json << 'EOF'
           {
-            "name": "7-0-writing-ios",
+            "name": "writing70-ios",
             "version": "1.0.0",
-            "description": "7.0 Writing iOS App",
-            "main": "www/index.html",
             "dependencies": {
-              "@capacitor/core": "^6.0.0",
-              "@capacitor/ios": "^6.0.0"
+              "@capacitor/core": "6.1.2",
+              "@capacitor/ios": "6.1.2"
             },
             "devDependencies": {
-              "@capacitor/cli": "^6.0.0"
+              "@capacitor/cli": "6.1.2"
             }
           }
           EOF
-          fi
-          if [ ! -f "capacitor.config.json" ]; then
-            cat > capacitor.config.json << 'EOF'
+
+          cat > capacitor.config.json << 'EOF'
           {
             "appId": "com.writing70.ielts",
             "appName": "7.0 Writing",
@@ -57,71 +49,41 @@ jobs:
             "bundledWebRuntime": false
           }
           EOF
-          fi
 
-      - name: Install dependencies & Add iOS platform
+      - name: Install Capacitor & Generate iOS Project
         run: |
-          npm install
-          if [ ! -d "ios" ]; then
-            npx cap add ios
-          fi
-          npx cap sync ios
+          npm install --no-audit --no-fund
+          rm -rf ios
+          npx cap add ios
+          npx cap copy ios
 
-      - name: Generate All Required iOS AppIcon Sizes from Puppy Icon
+      - name: Apply Puppy AppIcon
         run: |
           ICON_SET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
-          SRC_ICON=""
-          if [ -f "www/icons/icon-1024.png" ]; then
-            SRC_ICON="www/icons/icon-1024.png"
-          elif [ -f "www/icons/icon-512.png" ]; then
-            SRC_ICON="www/icons/icon-512.png"
-          elif [ -f "icons/icon-512.png" ]; then
-            SRC_ICON="icons/icon-512.png"
-          fi
+          SRC_ICON=$(find www/icons -name "*.png" | head -n 1)
           if [ -d "$ICON_SET" ] && [ -n "$SRC_ICON" ]; then
             sips -z 1024 1024 "$SRC_ICON" --out "$ICON_SET/AppIcon-512@2x.png" >/dev/null 2>&1 || cp "$SRC_ICON" "$ICON_SET/AppIcon-512@2x.png"
-            for png in "$ICON_SET"/*.png; do
-              if [ -f "$png" ] && [ "$png" != "$ICON_SET/AppIcon-512@2x.png" ]; then
-                W=$(sips -g pixelWidth "$png" | awk '/pixelWidth:/{print $2}')
-                if [ -n "$W" ]; then
-                  sips -z "$W" "$W" "$SRC_ICON" --out "$png" >/dev/null 2>&1 || true
-                fi
-              fi
-            done
           fi
 
-      - name: Build Unsigned iOS App Bundle with Xcode
+      - name: Build Unsigned .app with Xcode
         run: |
           cd ios/App
-          if [ -d "App.xcworkspace" ]; then
-            xcodebuild -workspace App.xcworkspace \
-              -scheme App \
-              -configuration Release \
-              -sdk iphoneos \
-              -derivedDataPath $RUNNER_TEMP/DerivedData \
-              build \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              DEVELOPMENT_TEAM=""
-          else
-            xcodebuild -project App.xcodeproj \
-              -scheme App \
-              -configuration Release \
-              -sdk iphoneos \
-              -derivedDataPath $RUNNER_TEMP/DerivedData \
-              build \
-              CODE_SIGNING_ALLOWED=NO \
-              CODE_SIGNING_REQUIRED=NO \
-              CODE_SIGN_IDENTITY="" \
-              DEVELOPMENT_TEAM=""
-          fi
+          xcodebuild -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath $RUNNER_TEMP/DerivedData \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            COMPILER_INDEX_STORE_ENABLE=NO
 
-      - name: Package App.app into 7.0-Writing.ipa
+      - name: Package into 7.0-Writing.ipa
         run: |
           mkdir -p $RUNNER_TEMP/Payload
           APP_PATH=$(find $RUNNER_TEMP/DerivedData -name "App.app" -type d | head -n 1)
-          echo "Found built App.app at: $APP_PATH"
           cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/App.app"
           cd $RUNNER_TEMP
           zip -qry 7.0-Writing.ipa Payload
