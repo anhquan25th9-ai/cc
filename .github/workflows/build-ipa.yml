@@ -1,0 +1,133 @@
+name: Build Unsigned iOS IPA (7.0 Writing)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepare web assets folder (www)
+        run: |
+          # Hỗ trợ cả trường hợp bạn up thư mục www/ hoặc up trực tiếp index.html ở thư mục gốc
+          if [ ! -d "www" ]; then
+            mkdir -p www/icons
+            [ -f "index.html" ] && cp index.html www/
+            [ -f "manifest.webmanifest" ] && cp manifest.webmanifest www/
+            [ -f "sw.js" ] && cp sw.js www/
+            [ -f "tailwindcss.min.js" ] && cp tailwindcss.min.js www/
+            [ -d "icons" ] && cp -r icons/* www/icons/ || true
+          fi
+
+      - name: Ensure package.json & capacitor.config.json exist
+        run: |
+          if [ ! -f "package.json" ]; then
+            cat > package.json << 'EOF'
+          {
+            "name": "7-0-writing-ios",
+            "version": "1.0.0",
+            "description": "7.0 Writing iOS App",
+            "main": "www/index.html",
+            "dependencies": {
+              "@capacitor/core": "^6.0.0",
+              "@capacitor/ios": "^6.0.0"
+            },
+            "devDependencies": {
+              "@capacitor/cli": "^6.0.0"
+            }
+          }
+          EOF
+          fi
+          if [ ! -f "capacitor.config.json" ]; then
+            cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.writing70.ielts",
+            "appName": "7.0 Writing",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          EOF
+          fi
+
+      - name: Install dependencies & Add iOS platform
+        run: |
+          npm install
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Generate All Required iOS AppIcon Sizes from Puppy Icon
+        run: |
+          ICON_SET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          SRC_ICON=""
+          if [ -f "www/icons/icon-1024.png" ]; then
+            SRC_ICON="www/icons/icon-1024.png"
+          elif [ -f "www/icons/icon-512.png" ]; then
+            SRC_ICON="www/icons/icon-512.png"
+          elif [ -f "icons/icon-512.png" ]; then
+            SRC_ICON="icons/icon-512.png"
+          fi
+          if [ -d "$ICON_SET" ] && [ -n "$SRC_ICON" ]; then
+            sips -z 1024 1024 "$SRC_ICON" --out "$ICON_SET/AppIcon-512@2x.png" >/dev/null 2>&1 || cp "$SRC_ICON" "$ICON_SET/AppIcon-512@2x.png"
+            for png in "$ICON_SET"/*.png; do
+              if [ -f "$png" ] && [ "$png" != "$ICON_SET/AppIcon-512@2x.png" ]; then
+                W=$(sips -g pixelWidth "$png" | awk '/pixelWidth:/{print $2}')
+                if [ -n "$W" ]; then
+                  sips -z "$W" "$W" "$SRC_ICON" --out "$png" >/dev/null 2>&1 || true
+                fi
+              fi
+            done
+          fi
+
+      - name: Build Unsigned iOS App Bundle with Xcode
+        run: |
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath $RUNNER_TEMP/DerivedData \
+              build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM=""
+          else
+            xcodebuild -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath $RUNNER_TEMP/DerivedData \
+              build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM=""
+          fi
+
+      - name: Package App.app into 7.0-Writing.ipa
+        run: |
+          mkdir -p $RUNNER_TEMP/Payload
+          APP_PATH=$(find $RUNNER_TEMP/DerivedData -name "App.app" -type d | head -n 1)
+          echo "Found built App.app at: $APP_PATH"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/App.app"
+          cd $RUNNER_TEMP
+          zip -qry 7.0-Writing.ipa Payload
+
+      - name: Upload 7.0-Writing.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7.0-Writing-iOS-IPA
+          path: ${{ runner.temp }}/7.0-Writing.ipa
