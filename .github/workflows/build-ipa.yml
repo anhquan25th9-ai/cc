@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   # =========================================================================
-  # JOB 1: ĐÓNG GÓI PHẦN MỀM WINDOWS (.EXE 1-FILE ĐỘC LẬP BẰNG .NET 8 + WEBVIEW2)
+  # JOB 1: ĐÓNG GÓI PHẦN MỀM WINDOWS (.EXE SẮC NÉT HIGH-DPI PERMONITORV2)
   # =========================================================================
   build-windows-exe:
     runs-on: windows-latest
@@ -18,7 +18,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build Single-File Windows App (7.0-Writing.exe)
+      - name: Build Crisp High-DPI Single-File Windows App (7.0-Writing-Setup.exe)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -48,11 +48,11 @@ jobs:
           $IdxContent = $IdxContent.Replace("https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js", "tailwindcss.min.js")
           Set-Content -Path "$ProjDir\www\index.html" -Value $IdxContent -Encoding UTF8
 
-          # 2. Nén toàn bộ thư mục www thành www_bundle.zip để nhúng thẳng vào trong 1 file .EXE duy nhất
+          # 2. Nén thư mục www thành www_bundle.zip nhúng vào .EXE
           $BundleZip = "$ProjDir\www_bundle.zip"
           Compress-Archive -Path "$ProjDir\www\*" -DestinationPath $BundleZip -Force
 
-          # 3. Tạo file app.ico từ ảnh chú cún bằng Python Pillow (có sẵn trên windows-latest) hoặc System.Drawing
+          # 3. Tạo file Icon đa độ phân giải (256x256 -> 16x16) từ ảnh chú cún
           python -c @"
           import glob, re, base64, io
           try:
@@ -81,13 +81,14 @@ jobs:
           im.save(proj + '/app.ico', format='ICO', sizes=[(256, 256), (128, 128), (64, 64), (48, 48), (32, 32), (16, 16)])
           "@
 
-          # 4. Tạo file dự án .NET 8 WinForms + Microsoft.Web.WebView2 xuất ra 1 file .EXE duy nhất
+          # 4. Tạo file dự án .NET 8 bật sẵn PerMonitorV2 High-DPI chống mờ chữ 100%
           $Csproj = @'
           <Project Sdk="Microsoft.NET.Sdk">
             <PropertyGroup>
               <OutputType>WinExe</OutputType>
               <TargetFramework>net8.0-windows</TargetFramework>
               <UseWindowsForms>true</UseWindowsForms>
+              <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
               <ApplicationIcon>app.ico</ApplicationIcon>
               <AssemblyName>7.0-Writing-Setup</AssemblyName>
               <PublishSingleFile>true</PublishSingleFile>
@@ -103,7 +104,7 @@ jobs:
           '@
           Set-Content -Path "$ProjDir\Writing70.csproj" -Value $Csproj -Encoding UTF8
 
-          # 5. Viết mã nguồn C#: Tự cài vào AppData + Tự tạo Shortcut chú cún ra Desktop lần đầu mở + Mở cửa sổ WebView2
+          # 5. Mã nguồn C# bật PerMonitorV2, tự giải nén cập nhật & gắn Shortcut chú cún ra Desktop
           $ProgramCs = @'
           using System;
           using System.Diagnostics;
@@ -125,12 +126,13 @@ jobs:
                   public MainForm(string baseDir)
                   {
                       this.appBaseDir = baseDir;
+                      this.AutoScaleMode = AutoScaleMode.Dpi;
                       this.Text = "7.0 Writing — IELTS Writing Studio";
-                      this.Width = 1380;
-                      this.Height = 880;
-                      this.MinimumSize = new Size(420, 600);
+                      this.Width = 1360;
+                      this.Height = 860;
+                      this.MinimumSize = new Size(420, 580);
                       this.StartPosition = FormStartPosition.CenterScreen;
-                      this.BackColor = Color.FromArgb(238, 242, 255);
+                      this.BackColor = Color.FromArgb(241, 245, 249);
 
                       string icoPath = Path.Combine(baseDir, "app.ico");
                       if (File.Exists(icoPath))
@@ -177,8 +179,6 @@ jobs:
                       try
                       {
                           string desktopLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "7.0 Writing.lnk");
-                          if (File.Exists(desktopLink)) return;
-
                           string vbs = Path.Combine(Path.GetTempPath(), "mk_w70_sc.vbs");
                           string script =
                               "Set oWS = WScript.CreateObject(\"WScript.Shell\")\r\n" +
@@ -198,6 +198,7 @@ jobs:
                   [STAThread]
                   public static void Main()
                   {
+                      Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
                       Application.EnableVisualStyles();
                       Application.SetCompatibleTextRenderingDefault(false);
 
@@ -210,7 +211,6 @@ jobs:
                       string icoPath = Path.Combine(appBaseDir, "app.ico");
                       Directory.CreateDirectory(appBaseDir);
 
-                      // Giải nén tài nguyên web và icon mới nhất
                       var asm = Assembly.GetExecutingAssembly();
                       using (Stream s = asm.GetManifestResourceStream("app.ico"))
                       {
@@ -233,7 +233,6 @@ jobs:
                           }
                       }
 
-                      // Copy bản thân file .exe vào thư mục cài đặt cố định và tạo Icon ra màn hình Desktop!
                       string currentExe = Process.GetCurrentProcess().MainModule.FileName;
                       string installedExe = Path.Combine(appBaseDir, "7.0-Writing.exe");
                       if (!string.Equals(Path.GetFullPath(currentExe), Path.GetFullPath(installedExe), StringComparison.OrdinalIgnoreCase))
@@ -250,7 +249,7 @@ jobs:
           '@
           Set-Content -Path "$ProjDir\Program.cs" -Value $ProgramCs -Encoding UTF8
 
-          # 6. Build ra 1 file .EXE duy nhất bằng .NET 8 SDK
+          # 6. Biên dịch ra 1 file 7.0-Writing-Setup.exe duy nhất
           dotnet publish "$ProjDir\Writing70.csproj" -c Release -r win-x64 -o "$ProjDir\publish"
 
       - name: Upload Windows App (.EXE) Artifact
@@ -302,7 +301,7 @@ jobs:
           @implementation AppViewController
           - (void)viewDidLoad {
               [super viewDidLoad];
-              self.view.backgroundColor = [UIColor colorWithRed:0.93 green:0.95 blue:1.0 alpha:1.0];
+              self.view.backgroundColor = [UIColor colorWithRed:0.95 green:0.96 blue:0.98 alpha:1.0];
 
               WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
               config.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
