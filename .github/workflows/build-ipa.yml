@@ -1,7 +1,8 @@
-name: Build Native iOS IPA (7.0 Writing)
+name: Build Unsigned iOS IPA (7.0 Writing)
 
 on:
   push:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -11,145 +12,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Prepare Web Assets & App Icon
-        run: |
-          mkdir -p NativeApp/www/icons
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-          # Tự động tìm file HTML của bạn trong repo (dù tên là index.html hay 7.0-Writing-App.html hay nằm trong thư mục con)
-          HTML_FILE=$(find . -maxdepth 3 -name "*.html" -not -path "./NativeApp/*" | head -n 1)
-          if [ -n "$HTML_FILE" ]; then
-            cp "$HTML_FILE" NativeApp/www/index.html
-          else
-            echo "<h1>Missing HTML file</h1>" > NativeApp/www/index.html
+      - name: Install dependencies & Add iOS platform
+        run: |
+          npm install
+          if [ ! -d "ios" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Generate All Required iOS AppIcon Sizes from 1024px Puppy Icon
+        run: |
+          ICON_SET="ios/App/App/Assets.xcassets/AppIcon.appiconset"
+          SRC_ICON="www/icons/icon-1024.png"
+          if [ -d "$ICON_SET" ] && [ -f "$SRC_ICON" ]; then
+            cp "$SRC_ICON" "$ICON_SET/AppIcon-512@2x.png"
+            for png in "$ICON_SET"/*.png; do
+              if [ -f "$png" ] && [ "$png" != "$ICON_SET/AppIcon-512@2x.png" ]; then
+                W=$(sips -g pixelWidth "$png" | awk '/pixelWidth:/{print $2}')
+                if [ -n "$W" ]; then
+                  sips -z "$W" "$W" "$SRC_ICON" --out "$png" >/dev/null 2>&1 || true
+                fi
+              fi
+            done
           fi
 
-          # Copy các file phụ trợ nếu có
-          find . -maxdepth 3 -name "tailwindcss.min.js" -not -path "./NativeApp/*" -exec cp {} NativeApp/www/ \; || true
-          find . -maxdepth 3 -name "manifest.webmanifest" -not -path "./NativeApp/*" -exec cp {} NativeApp/www/ \; || true
-          find . -maxdepth 3 -name "sw.js" -not -path "./NativeApp/*" -exec cp {} NativeApp/www/ \; || true
-          find . -maxdepth 3 -name "*.png" -not -path "./NativeApp/*" -exec cp {} NativeApp/www/icons/ \; || true
-          find . -maxdepth 3 -name "*.jpg" -not -path "./NativeApp/*" -exec cp {} NativeApp/www/icons/ \; || true
-
-      - name: Create Pure Swift WKWebView iOS App & Asset Catalog
+      - name: Build Unsigned iOS App Bundle with Xcode (Workspace)
         run: |
-          mkdir -p NativeApp/Sources/Assets.xcassets/AppIcon.appiconset
-
-          # Tìm ảnh icon chú cún (hoặc tự tạo nếu thiếu) và xuất chuẩn 1024x1024 PNG
-          SRC_IMG=$(find NativeApp/www/icons -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) | head -n 1)
-          if [ -n "$SRC_IMG" ]; then
-            sips -s format png -z 1024 1024 "$SRC_IMG" --out NativeApp/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png >/dev/null 2>&1
+          cd ios/App
+          if [ -d "App.xcworkspace" ]; then
+            xcodebuild -workspace App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath $RUNNER_TEMP/DerivedData \
+              build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM=""
           else
-            # Tạo ảnh 1024x1024 dự phòng nếu repo chưa up ảnh
-            python3 -c "from PIL import Image; Image.new('RGB', (1024, 1024), (79, 70, 229)).save('NativeApp/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png')" || true
+            xcodebuild -project App.xcodeproj \
+              -scheme App \
+              -configuration Release \
+              -sdk iphoneos \
+              -derivedDataPath $RUNNER_TEMP/DerivedData \
+              build \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM=""
           fi
 
-          cat > NativeApp/Sources/Assets.xcassets/AppIcon.appiconset/Contents.json << 'EOF'
-          {
-            "images": [
-              {
-                "filename": "icon-1024.png",
-                "idiom": "universal",
-                "platform": "ios",
-                "size": "1024x1024"
-              }
-            ],
-            "info": { "author": "xcode", "version": 1 }
-          }
-          EOF
-
-          cat > NativeApp/Sources/App.swift << 'EOF'
-          import SwiftUI
-          import WebKit
-
-          struct WebViewContainer: UIViewRepresentable {
-              func makeUIView(context: Context) -> WKWebView {
-                  let config = WKWebViewConfiguration()
-                  config.websiteDataStore = .default()
-                  config.allowsInlineMediaPlayback = true
-                  config.preferences.javaScriptCanOpenWindowsAutomatically = true
-
-                  let webView = WKWebView(frame: .zero, configuration: config)
-                  webView.scrollView.bounces = true
-                  webView.isOpaque = false
-                  webView.backgroundColor = UIColor(red: 0.93, green: 0.95, blue: 1.0, alpha: 1.0)
-
-                  if let indexURL = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "www") {
-                      webView.loadFileURL(indexURL, allowingReadAccessTo: indexURL.deletingLastPathComponent())
-                  } else if let rootURL = Bundle.main.url(forResource: "index", withExtension: "html") {
-                      webView.loadFileURL(rootURL, allowingReadAccessTo: rootURL.deletingLastPathComponent())
-                  }
-                  return webView
-              }
-
-              func updateUIView(_ uiView: WKWebView, context: Context) {}
-          }
-
-          @main
-          struct Writing70App: App {
-              var body: some Scene {
-                  WindowGroup {
-                      WebViewContainer()
-                          .ignoresSafeArea(.container, edges: .bottom)
-                  }
-              }
-          }
-          EOF
-
-          cat > NativeApp/project.yml << 'EOF'
-          name: Writing70
-          options:
-            bundleIdPrefix: com.writing70
-            deploymentTarget:
-              iOS: "15.0"
-          targets:
-            Writing70:
-              type: application
-              platform: iOS
-              sources:
-                - path: Sources
-                - path: www
-                  type: folder
-              settings:
-                base:
-                  PRODUCT_BUNDLE_IDENTIFIER: com.writing70.ielts
-                  INFOPLIST_KEY_CFBundleDisplayName: "7.0 Writing"
-                  INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
-                  INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
-                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
-                  INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-                  INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-                  GENERATE_INFOPLIST_FILE: YES
-                  CODE_SIGNING_ALLOWED: NO
-                  CODE_SIGNING_REQUIRED: NO
-                  CODE_SIGN_IDENTITY: ""
-                  ENABLE_BITCODE: NO
-          EOF
-
-      - name: Generate Xcode Project & Compile Native .app
-        run: |
-          cd NativeApp
-          # xcodegen có sẵn trên macos-14 của GitHub Actions (cài qua brew nếu chưa có)
-          which xcodegen || brew install xcodegen
-          xcodegen generate
-
-          xcodebuild -project Writing70.xcodeproj \
-            -scheme Writing70 \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath $RUNNER_TEMP/DerivedData \
-            build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM=""
-
-      - name: Package into 7.0-Writing.ipa
+      - name: Package App.app into 7.0-Writing.ipa
         run: |
           mkdir -p $RUNNER_TEMP/Payload
-          APP_PATH=$(find $RUNNER_TEMP/DerivedData -name "Writing70.app" -type d | head -n 1)
-          echo "Built Native iOS App at: $APP_PATH"
-          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/Writing70.app"
+          APP_PATH=$(find $RUNNER_TEMP/DerivedData -name "App.app" -type d | head -n 1)
+          echo "Found built App.app at: $APP_PATH"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/Payload/7.0 Writing.app"
           cd $RUNNER_TEMP
           zip -qry 7.0-Writing.ipa Payload
 
