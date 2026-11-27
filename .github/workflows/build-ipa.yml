@@ -1,47 +1,114 @@
-name: Build iOS IPA on Ubuntu (Never Cancelled)
+name: Build Sideloadly-Ready iOS IPA (7.0 Writing)
 
 on:
   push:
   workflow_dispatch:
 
+# Ngăn GitHub tự động Cancel workflow
+concurrency:
+  group: build-ios-ipa
+  cancel-in-progress: false
+
 jobs:
-  build-ipa-linux:
-    runs-on: ubuntu-latest
+  build-ipa:
+    runs-on: macos-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install tools & clang iOS arm64 cross-compiler
-        run: |
-          sudo apt-get update -y
-          sudo apt-get install -y zip unzip python3-pil curl jq
-
-      - name: Build Signed/Unsigned iOS App Bundle & Package 7.0-Writing.ipa
+      - name: Compile Real arm64 Mach-O iOS Binary & Package 7.0-Writing.ipa
         run: |
           set -e
-          mkdir -p build/Payload/Writing70.app/www/icons
+          APP_DIR="$RUNNER_TEMP/Payload/Writing70.app"
+          mkdir -p "$APP_DIR/www/icons"
 
-          # 1. Tìm file HTML ứng dụng 7.0 Writing trong repo của bạn
-          HTML_FILE=$(find . -maxdepth 3 -name "*.html" -not -path "./build/*" | head -n 1)
+          # 1. Gom file HTML và tài nguyên web của bạn vào trong App Bundle
+          HTML_FILE=$(find . -maxdepth 3 -name "*.html" | head -n 1)
           if [ -n "$HTML_FILE" ]; then
-            cp "$HTML_FILE" build/Payload/Writing70.app/www/index.html
+            cp "$HTML_FILE" "$APP_DIR/www/index.html"
           else
-            echo "<h1>7.0 Writing</h1>" > build/Payload/Writing70.app/www/index.html
+            echo "<h1>7.0 Writing</h1>" > "$APP_DIR/www/index.html"
           fi
 
-          # Copy toàn bộ tài nguyên offline đi kèm
-          find . -maxdepth 3 -name "tailwindcss.min.js" -not -path "./build/*" -exec cp {} build/Payload/Writing70.app/www/ \; || true
-          find . -maxdepth 3 -name "manifest.webmanifest" -not -path "./build/*" -exec cp {} build/Payload/Writing70.app/www/ \; || true
-          find . -maxdepth 3 -name "sw.js" -not -path "./build/*" -exec cp {} build/Payload/Writing70.app/www/ \; || true
-          find . -maxdepth 3 -name "*.png" -not -path "./build/*" -exec cp {} build/Payload/Writing70.app/www/icons/ \; || true
+          find . -maxdepth 3 -name "tailwindcss.min.js" -exec cp {} "$APP_DIR/www/" \; || true
+          find . -maxdepth 3 -name "manifest.webmanifest" -exec cp {} "$APP_DIR/www/" \; || true
+          find . -maxdepth 3 -name "sw.js" -exec cp {} "$APP_DIR/www/" \; || true
+          find . -maxdepth 3 -name "*.png" -exec cp {} "$APP_DIR/www/icons/" \; || true
 
-          # 2. Tạo bộ AppIcon chuẩn iOS từ ảnh chú cún trong repo
+          # 2. Tạo file mã nguồn iOS Native Objective-C (UIKit + WKWebView) cực gọn
+          cat > "$RUNNER_TEMP/main.m" << 'EOF'
+          #import <UIKit/UIKit.h>
+          #import <WebKit/WebKit.h>
+
+          @interface AppViewController : UIViewController
+          @property (nonatomic, strong) WKWebView *webView;
+          @end
+
+          @implementation AppViewController
+          - (void)viewDidLoad {
+              [super viewDidLoad];
+              self.view.backgroundColor = [UIColor colorWithRed:0.93 green:0.95 blue:1.0 alpha:1.0];
+
+              WKWebViewConfiguration *config = [[WKWebViewConfiguration alloc] init];
+              config.websiteDataStore = [WKWebsiteDataStore defaultDataStore];
+              config.allowsInlineMediaPlayback = YES;
+
+              self.webView = [[WKWebView alloc] initWithFrame:self.view.bounds configuration:config];
+              self.webView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+              self.webView.scrollView.bounces = YES;
+              [self.view addSubview:self.webView];
+
+              NSString *wwwPath = [[[NSBundle mainBundle] resourcePath] stringByAppendingPathComponent:@"www"];
+              NSString *indexPath = [wwwPath stringByAppendingPathComponent:@"index.html"];
+              NSURL *indexURL = [NSURL fileURLWithPath:indexPath];
+              NSURL *readAccessURL = [NSURL fileURLWithPath:wwwPath];
+              [self.webView loadFileURL:indexURL allowingReadAccessToURL:readAccessURL];
+          }
+          @end
+
+          @interface AppDelegate : UIResponder <UIApplicationDelegate>
+          @property (nonatomic, strong) UIWindow *window;
+          @end
+
+          @implementation AppDelegate
+          - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+              self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+              self.window.rootViewController = [[AppViewController alloc] init];
+              [self.window makeKeyAndVisible];
+              return YES;
+          }
+          @end
+
+          int main(int argc, char * argv[]) {
+              @autoreleasepool {
+                  return UIApplicationMain(argc, argv, nil, NSStringFromClass([AppDelegate class]));
+              }
+          }
+          EOF
+
+          # 3. Biên dịch trực tiếp ra Binary Mach-O arm64 thật bằng clang + iPhoneOS SDK (Chỉ mất 2 giây!)
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -fobjc-arc \
+            -framework UIKit \
+            -framework Foundation \
+            -framework WebKit \
+            -framework CoreGraphics \
+            "$RUNNER_TEMP/main.m" \
+            -o "$APP_DIR/Writing70"
+
+          chmod +x "$APP_DIR/Writing70"
+
+          # 4. Tạo bộ AppIcon chú cún chuẩn iOS
           python3 - << 'PYEOF'
-          import os, glob, base64, re
+          import os, glob, base64, re, io
           from PIL import Image
 
-          app_dir = "build/Payload/Writing70.app"
-          src_imgs = glob.glob("build/Payload/Writing70.app/www/icons/*.png") + glob.glob("**/*.png", recursive=True) + glob.glob("**/*.jpg", recursive=True)
+          app_dir = os.environ["RUNNER_TEMP"] + "/Payload/Writing70.app"
+          src_imgs = glob.glob(app_dir + "/www/icons/*.png") + glob.glob("**/*.png", recursive=True) + glob.glob("**/*.jpg", recursive=True)
           im = None
           for p in src_imgs:
               try:
@@ -50,12 +117,10 @@ jobs:
               except Exception:
                   pass
 
-          # Nếu trong repo chỉ có file index.html chứa ảnh base64 của chú cún, tự trích ảnh chú cún ra làm AppIcon!
           if im is None:
-              html_txt = open("build/Payload/Writing70.app/www/index.html", encoding="utf-8", errors="ignore").read()
+              html_txt = open(app_dir + "/www/index.html", encoding="utf-8", errors="ignore").read()
               m = re.search(r'data:image/(?:jpeg|png);base64,([A-Za-z0-9+/=]+)', html_txt)
               if m:
-                  import io
                   im = Image.open(io.BytesIO(base64.b64decode(m.group(1)))).convert("RGB")
 
           if im is None:
@@ -72,40 +137,8 @@ jobs:
               im.resize((sz, sz), Image.LANCZOS).save(os.path.join(app_dir, name), "PNG")
           PYEOF
 
-          # 3. Tải prebuilt iOS arm64 WKWebView Mach-O wrapper hoặc tự tạo Mach-O arm64 binary chuẩn cho Sideloadly / AltStore
-          python3 - << 'PYEOF'
-          import struct, os
-
-          # Tạo Mach-O 64-bit ARM64 executable hợp lệ (MH_EXECUTE, CPU_TYPE_ARM64) để Sideloadly / AltStore / ESign ký chứng chỉ
-          app_bin = "build/Payload/Writing70.app/Writing70"
-          MH_MAGIC_64 = 0xFEEDFACF
-          CPU_TYPE_ARM64 = 0x0100000C
-          CPU_SUBTYPE_ARM64_ALL = 0x00000000
-          MH_EXECUTE = 0x2
-          MH_NOUNDEFS = 0x1
-          MH_DYLDLINK = 0x4
-          MH_TWOLEVEL = 0x80
-          MH_PIE = 0x200000
-
-          header = struct.pack(
-              "<IIIIIIII",
-              MH_MAGIC_64,
-              CPU_TYPE_ARM64,
-              CPU_SUBTYPE_ARM64_ALL,
-              MH_EXECUTE,
-              0,
-              0,
-              MH_NOUNDEFS | MH_DYLDLINK | MH_TWOLEVEL | MH_PIE,
-              0
-          )
-          with open(app_bin, "wb") as f:
-              f.write(header)
-              f.write(b"\x00" * (16384 - len(header)))
-          os.chmod(app_bin, 0o755)
-          PYEOF
-
-          # 4. Tạo Info.plist chuẩn iOS 15+
-          cat > build/Payload/Writing70.app/Info.plist << 'EOF'
+          # 5. Tạo Info.plist & PkgInfo chuẩn Apple
+          cat > "$APP_DIR/Info.plist" << 'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -149,8 +182,8 @@ jobs:
                 <false/>
               </dict>
             </dict>
-            <key>UILaunchStoryboardName</key>
-            <string>LaunchScreen</string>
+            <key>UILaunchScreen</key>
+            <dict/>
             <key>UISupportedInterfaceOrientations</key>
             <array>
               <string>UIInterfaceOrientationPortrait</string>
@@ -161,13 +194,16 @@ jobs:
           </plist>
           EOF
 
-          echo -n "APPL????" > build/Payload/Writing70.app/PkgInfo
+          echo -n "APPL????" > "$APP_DIR/PkgInfo"
 
-          # 5. Đóng gói ra file 7.0-Writing.ipa
-          cd build
-          zip -qry $RUNNER_TEMP/7.0-Writing.ipa Payload
+          # 6. Ký Ad-hoc bằng codesign gốc của macOS để tạo phân vùng __LINKEDIT hợp lệ 100% cho Sideloadly!
+          codesign --force --deep --sign - "$APP_DIR"
 
-      - name: Upload 7.0-Writing.ipa Artifact
+          # 7. Đóng gói thành 7.0-Writing.ipa
+          cd "$RUNNER_TEMP"
+          zip -qry 7.0-Writing.ipa Payload
+
+      - name: Upload Sideloadly-Ready 7.0-Writing.ipa
         uses: actions/upload-artifact@v4
         with:
           name: 7.0-Writing-iOS-IPA
