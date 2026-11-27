@@ -15,182 +15,166 @@
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     :root {
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, sans-serif;
-      --font-mono: "SF Mono", "JetBrains Mono", Consolas, monospace;
+      --font-sans: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, Arial, sans-serif;
+      --font-mono: "Cascadia Code", "Consolas", "SF Mono", monospace;
 
-      --mesh-1: #a5b4fc;
-      --mesh-2: #67e8f9;
-      --mesh-3: #fda4af;
+      --mesh-1: #c7d2fe;
+      --mesh-2: #a5f3fc;
+      --mesh-3: #fecdd3;
       --mesh-4: #fde68a;
-      --mesh-bg: #eef2ff;
-      --glass-surface: rgba(255, 255, 255, 0.72);
-      --glass-strong: rgba(255, 255, 255, 0.88);
-      --glass-border: rgba(255, 255, 255, 0.85);
-      --glass-outline: rgba(148, 163, 184, 0.22);
+      --mesh-bg: #f1f5f9;
     }
 
     [data-palette="ocean"] {
-      --mesh-1: #38bdf8;
-      --mesh-2: #34d399;
-      --mesh-3: #818cf8;
-      --mesh-4: #5eead4;
-      --mesh-bg: #ecfeff;
+      --mesh-1: #bae6fd;
+      --mesh-2: #a7f3d0;
+      --mesh-3: #c7d2fe;
+      --mesh-4: #99f6e4;
+      --mesh-bg: #f0f9ff;
     }
 
     [data-palette="sunset"] {
-      --mesh-1: #fb7185;
-      --mesh-2: #fbbf24;
-      --mesh-3: #c084fc;
-      --mesh-4: #fdba74;
+      --mesh-1: #fecdd3;
+      --mesh-2: #fde68a;
+      --mesh-3: #e9d5ff;
+      --mesh-4: #fed7aa;
       --mesh-bg: #fff1f2;
     }
 
     [data-palette="emerald"] {
-      --mesh-1: #34d399;
-      --mesh-2: #2dd4bf;
-      --mesh-3: #fde047;
-      --mesh-4: #38bdf8;
+      --mesh-1: #a7f3d0;
+      --mesh-2: #99f6e4;
+      --mesh-3: #fef08a;
+      --mesh-4: #bae6fd;
       --mesh-bg: #ecfdf5;
     }
 
     * { box-sizing: border-box; }
 
-    @keyframes floatAurora {
-      0% { background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%; }
-      50% { background-position: 12% 8%, 88% 15%, 90% 88%, 14% 90%; }
-      100% { background-position: 0% 0%, 100% 0%, 100% 100%, 0% 100%; }
-    }
-
     body {
       background-color: var(--mesh-bg);
       background-image:
-        radial-gradient(650px circle at 10% 8%, var(--mesh-1), transparent 62%),
-        radial-gradient(620px circle at 90% 12%, var(--mesh-2), transparent 60%),
-        radial-gradient(680px circle at 86% 92%, var(--mesh-3), transparent 62%),
-        radial-gradient(600px circle at 14% 88%, var(--mesh-4), transparent 62%);
+        radial-gradient(750px circle at 8% 5%, var(--mesh-1), transparent 60%),
+        radial-gradient(700px circle at 92% 10%, var(--mesh-2), transparent 60%),
+        radial-gradient(750px circle at 88% 92%, var(--mesh-3), transparent 60%),
+        radial-gradient(680px circle at 12% 90%, var(--mesh-4), transparent 60%);
       background-attachment: fixed;
-      animation: floatAurora 18s ease-in-out infinite;
       color: #0f172a;
       font-family: var(--font-sans);
-      letter-spacing: -0.011em;
       margin: 0;
       padding: 0;
-      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
+    }
+
+    @media (min-width: 1024px) {
+      body { padding-bottom: 0; }
+    }
+
+    @media (max-width: 640px) {
+      input[type="text"], input[type="number"], input[type="password"], select, textarea {
+        font-size: 16px !important;
+      }
+      .card-elevated { border-radius: 18px !important; }
     }
 
     .font-editorial {
       font-family: var(--font-sans);
-      letter-spacing: -0.022em;
+      letter-spacing: -0.015em;
     }
 
-    /* Modern Clean Spatial Textarea (No old book lines) */
+    /* Ultra-Crisp Essay Input Surface (No blur filter, no fractional transform -> 100% Windows ClearType sharpness!) */
     .essay-manuscript {
       font-family: var(--font-sans);
       font-size: 15px;
       line-height: 1.75;
       color: #0f172a;
-      background: rgba(255, 255, 255, 0.88);
-      backdrop-filter: blur(12px);
-      border-radius: 18px !important;
-      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.03), 0 1px 0 rgba(255, 255, 255, 0.95);
-      transition: all 0.2s ease;
+      background: #ffffff;
+      border-radius: 16px !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .essay-manuscript:focus {
       background: #ffffff;
-      transform: translateY(-1px);
-      box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.16), 0 0 0 3px rgba(99, 102, 241, 0.22);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
     }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
-    /* Floating Capsule Header */
+    /* Compact Single-Row Crisp Header */
     .glass-header {
-      background: rgba(255, 255, 255, 0.68);
-      backdrop-filter: blur(28px) saturate(200%);
-      -webkit-backdrop-filter: blur(28px) saturate(200%);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.07);
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
 
-    /* Apple Spatial Glass Bento Cards */
+    /* Crisp Solid Cards (No GPU backdrop-filter blur -> Razor-sharp text on Windows & iOS) */
     .card-elevated {
-      background: var(--glass-surface);
-      backdrop-filter: blur(24px) saturate(190%);
-      -webkit-backdrop-filter: blur(24px) saturate(190%);
-      border: 1.5px solid var(--glass-border);
-      outline: 1px solid var(--glass-outline);
-      border-radius: 26px !important;
-      box-shadow:
-        0 18px 40px -15px rgba(15, 23, 42, 0.08),
-        0 4px 12px -2px rgba(15, 23, 42, 0.03),
-        inset 0 1px 1px rgba(255, 255, 255, 0.95);
-      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .card-elevated:hover {
-      box-shadow:
-        0 24px 48px -14px rgba(15, 23, 42, 0.11),
-        0 6px 16px -3px rgba(15, 23, 42, 0.04),
-        inset 0 1px 2px rgba(255, 255, 255, 1);
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px !important;
+      box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
     }
 
-    /* Spatial Tinted Glass Zones (No rigid top bars) */
     .zone-prompt {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(238, 242, 255, 0.72) 100%);
+      border-top: 3px solid #4f46e5;
+      background: linear-gradient(180deg, #f5f7ff 0%, #ffffff 64px);
     }
     .zone-visual {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(236, 254, 255, 0.72) 100%);
+      border-top: 3px solid #0891b2;
+      background: linear-gradient(180deg, #ecfeff 0%, #ffffff 64px);
     }
     .zone-writing {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(240, 253, 244, 0.72) 100%);
+      border-top: 3px solid #059669;
+      background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 64px);
     }
     .zone-band {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 241, 242, 0.76) 100%);
+      border-top: 3px solid #e11d48;
+      background: linear-gradient(180deg, #fff1f2 0%, #ffffff 64px);
     }
     .zone-vocab {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 251, 235, 0.78) 100%);
+      border-top: 3px solid #d97706;
+      background: linear-gradient(180deg, #fffbeb 0%, #ffffff 64px);
     }
 
-    /* Glowing 3D Pill Step Badges */
     .step-dot {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 9999px;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
       color: #fff;
       font-size: 12px;
       font-weight: 800;
-      border: 2px solid rgba(255, 255, 255, 0.85);
     }
-    .dot-1 { background: linear-gradient(135deg, #6366f1, #a855f7); box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4); }
-    .dot-2 { background: linear-gradient(135deg, #06b6d4, #3b82f6); box-shadow: 0 4px 12px rgba(6, 182, 212, 0.4); }
-    .dot-3 { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4); }
-    .dot-4 { background: linear-gradient(135deg, #f43f5e, #ec4899); box-shadow: 0 4px 12px rgba(244, 63, 94, 0.4); }
-    .dot-5 { background: linear-gradient(135deg, #f59e0b, #ea580c); box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4); }
+    .dot-1 { background: #4f46e5; }
+    .dot-2 { background: #0891b2; }
+    .dot-3 { background: #059669; }
+    .dot-4 { background: #e11d48; }
+    .dot-5 { background: #d97706; }
 
-    /* Spatial Tactile Entry Items */
+    /* Crisp Sidebar Entry Cards (No scale transform -> zero text blur!) */
     .entry-item {
-      border-radius: 18px !important;
-      background: rgba(255, 255, 255, 0.65);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      border-radius: 14px !important;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
     }
     .entry-item:hover {
-      background: rgba(255, 255, 255, 0.92);
-      transform: scale(1.015);
+      background: #ffffff;
+      border-color: #cbd5e1;
     }
     .entry-item.active {
-      background: #ffffff;
-      border-color: rgba(99, 102, 241, 0.45);
-      box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.2), 0 0 0 2px rgba(99, 102, 241, 0.2);
-      transform: scale(1.015);
+      background: #eef2ff;
+      border-color: #6366f1;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
     }
 
-    /* Sticky Floating Picture-in-Picture Mode for Task 1 Prompt Image */
     .pip-floating-image {
       position: fixed !important;
       bottom: 20px;
@@ -198,96 +182,68 @@
       width: 340px !important;
       max-width: 88vw !important;
       z-index: 45;
-      background: rgba(255, 255, 255, 0.94) !important;
-      backdrop-filter: blur(24px) !important;
-      border: 2px solid #06b6d4 !important;
-      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35) !important;
+      background: #ffffff !important;
+      border: 2px solid #0891b2 !important;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25) !important;
     }
 
-    .band-pill { font-variant-numeric: tabular-nums; }
-    .band-quick {
-      border-radius: 9999px !important;
-    }
+    .band-pill { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .band-quick { border-radius: 9999px !important; }
     .band-quick.active {
-      background: linear-gradient(135deg, #f43f5e, #ec4899);
+      background: #e11d48;
       color: #fff;
-      border-color: transparent;
-      box-shadow: 0 6px 14px rgba(244, 63, 94, 0.35);
-      transform: scale(1.06);
+      border-color: #e11d48;
     }
 
     #band-gauge-ring {
-      transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .palette-swatch {
-      width: 20px;
-      height: 20px;
+      width: 18px;
+      height: 18px;
       border-radius: 9999px;
       cursor: pointer;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
       border: 2px solid #fff;
-      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
     }
-    .palette-swatch:hover { transform: scale(1.15); }
     .palette-swatch.active {
-      transform: scale(1.2);
-      box-shadow: 0 0 0 2.5px #0f172a;
+      box-shadow: 0 0 0 2px #0f172a;
     }
 
     .diff-added {
       background-color: #dcfce7;
       color: #14532d;
-      padding: 2px 6px;
-      border-radius: 8px;
+      padding: 1px 5px;
+      border-radius: 6px;
       font-weight: 700;
     }
     .diff-removed {
       background-color: #ffe4e6;
       color: #881337;
       text-decoration: line-through;
-      padding: 2px 6px;
-      border-radius: 8px;
-      opacity: 0.85;
+      padding: 1px 5px;
+      border-radius: 6px;
     }
 
     textarea:focus, input:focus, select:focus {
       outline: none;
-      border-color: #6366f1;
-      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
     }
 
     .vocab-mark {
-      background: linear-gradient(120deg, #fef08a 0%, #fde047 100%);
+      background: #fef08a;
       color: #713f12;
-      padding: 2px 8px;
-      border-radius: 8px;
+      padding: 1px 6px;
+      border-radius: 5px;
       font-weight: 700;
-      box-shadow: 0 2px 4px rgba(202, 138, 4, 0.2);
     }
     .reader-prose p { margin-bottom: 1rem; }
     .reader-prose p:last-child { margin-bottom: 0; }
-    /* Mobile & iPhone Native IPA Optimizations */
-    body {
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 68px);
-    }
-    @media (min-width: 1024px) {
-      body {
-        padding-bottom: 0;
-      }
-    }
-    @media (max-width: 640px) {
-      input[type="text"], input[type="number"], input[type="password"], select, textarea {
-        font-size: 16px !important;
-      }
-      .card-elevated {
-        border-radius: 20px !important;
-      }
-    }
     .mobile-nav-btn.active {
       color: #4f46e5;
-      background: rgba(238, 242, 255, 0.9);
+      background: #eef2ff;
       font-weight: 800;
     }
   </style>
@@ -297,96 +253,68 @@
   <!-- Top Chromatic Accent Bar -->
   <div class="h-1 w-full bg-gradient-to-r from-indigo-500 via-cyan-500 via-emerald-500 via-amber-500 to-rose-500"></div>
 
-  <!-- Top Navigation Bar -->
-  <header class="glass-header sticky top-0 z-30 border-b border-slate-200/80 px-4 sm:px-6 py-3">
-    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
-      <!-- Sidebar Collapse Toggle + Brand + Logo -->
-      <div class="flex items-center gap-3">
-        <button id="btn-toggle-sidebar" type="button" title="Ẩn / Hiện danh sách bài bên trái để mở rộng toàn màn hình" class="p-2.5 rounded-2xl bg-white/80 hover:bg-white border border-slate-200/80 text-slate-700 shadow-2xs transition">
+  <!-- Top Navigation Bar (Compact Single-Row Layout) -->
+  <header class="glass-header sticky top-0 z-30 px-3 sm:px-5 py-2">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-2">
+      <!-- Left: Sidebar Toggle + Logo + Title + Live Sync Status -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="btn-toggle-sidebar" type="button" title="Ẩn / Hiện cột danh sách bài" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16" /></svg>
         </button>
-        <div class="relative p-0.5 rounded-2xl bg-gradient-to-tr from-indigo-500 via-cyan-400 to-rose-500 shadow-md shadow-indigo-500/20">
-          <img src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCABYAFgDASIAAhEBAxEB/8QAHAAAAQQDAQAAAAAAAAAAAAAABQAEBgcBAwgC/8QAMxAAAgEDAwIEBQMEAgMAAAAAAQIDAAQRBRIhBjETQVFhBxQicYEjsdEyUpGhM0Ji4fD/xAAXAQEBAQEAAAAAAAAAAAAAAAACAQAD/8QAHhEBAQEAAwEAAwEAAAAAAAAAAAERAhIxIUFRYZH/2gAMAwEAAhEDEQA/AOdtOjlNykphbaMZzx2OakE18wB2YA9fOmeTu3E1j6Qdvl71yrq2NKSfqyQfWkZAFIMYOePuK1Bj9QzzmlEpkdAWCc927CrFFdHiF1cPGXlWLarbs4JKKzEfbJFH9Mt57u6K28TSMo3EKM4FTLon4bQy4uJtQW6gmTKeCCGUnGQc5BFXN0h0rpejO/y1qsUjoFkY8hsDGR6ZzWz6PLl/rlb4iTPPPplknJhjeVl/+9lqLW2UtUB4J5rqOb4NwTddX1/HK8lt4fiWitghSysGQ+wJ4qI9WfBeWXqaO00uZo7ON/1ZmGMrtGF/n7n0rXg05qj0EbkuvRyq/jP/AKrEkgZ2ckDJJrb15os3TWoy6fAl49jGdvzUsTIs7eZXy2+Q+1RB5mAxnj0qTji26kT3cCHDSrn0BzSqLl80qWCNcsg5574rOR39K8F8MfMd6daNHbS3xW+uPAgH1EqOW9hRNi3t57l1SCNmZuAAMZqd9EdJ75Y7zUFJcElbdlxj3an2k3unSWmdPhTar7eQe/5yaNLe/KwOo24YYZm86PZrFj6ZcWdrBbItyfFdcoqYCqR5Z86P2etBmVAQVJyBmuernrGKw1GGB2UsxABJ/p54+1WDp76gUhmRTtbkfmtbU6r6t7zdFE8SAbc0znWKZnkbJkJyVIxn3FVV1H1+/RNpZrqyESXJ+hCew4yaP9NdcWOuLDMjgq/Zs8f5p9v2HXPET+NfQ769cWs0cJZVwrSiYrtXzJHnXOfXFjBa3Zj0vS5YLGA+H8y0cg8VvM5b3rurVkiudNkeKHfImGVR398VVfxWe1h6B1C6ks1vZ3XwxA6sdx47gc8d6M5ZcKeOPyaVKUMHYMu0g8jGMUq6IMtjacjJHHP8UW0vp7UNWVHtotqA/wDJIdqke3rRboa30a4C3GokSuhxsJ4U54NWcuoWTqBEV2Y4x5Y9q524aI6Rpi6VFHbttkmLF3ZScE+X2p3b291qt01paJvlVSxPYAfmvOs6lbwz74WQEnD59MUI0vWkj1VnyGMcPC54Pv79zXObaVzPiS6f8PNLkvUvNYlzdRkHwgwwccjd61afTXUukaNOEvJIHZRtSN2BqjbjX7q98XZIykghdvkftVeaOdTTXFhBl8Z3803BxnnP8114zXPk7d6j6X6b+KmnQJqSLHLA25JIcB8YxjOO3tUW1v4VQdL6KbjQ5GBgJbwy21do7k/vRrpW+sememYru9mjKxxguzH2/wA1Evip8QLfqvp59ItTNZ2U+xpZyQjkDnbzwB6+da5ZlabvwZ+HXXMOoNJZNKsxUKA8TbgrDuPcU468tZbuz8fT0Mohy728eMtu8xnz47VROi266A6z6Lf3qFWX62C+GMHP9TBc/jNFJOvNUtLO5V7+CSaeN0CwDLKTyG3ZxgZ8s0D6q66v0+21K/kn0uzuYJnbDo6bV47nAzzSqb2NtPc2Ect5tadwWZl8/c+9Kl2xOqoVublpWa13Ljvxxj3Hajul67fwna5z9O0fVkffFDLSAbFRWCrnOWPc+v8AFar298ItDbM2BwWz3/gVfUbr++ZpJDNNKzMeQOMih4mcnC/pgjHB5I9zWhcjnv70506D5m5Cs22Nfqdj/wBVHc1cxBrp57uG4FxHP+gnLPMCUH28yfajLxhxHJcu8SoSUCArIx/HI/em9vJ4ZhMUZ3BW+Xt2PEY85HPrjP7UL1PXDC7JZOGm5D3I4J9Qv9o/2aP2n8SW51trODZNeSxKBxEzGWX27nC/nn2rxHqkctgt5BvWVJBHMXbe+COCCe3PfGKr55C5yx3MTkk0f6XnjeZ7OZmVLlDGfTPkat45GnJObG1triNp3MrSqoDNMchm9jyf8d8ULWCGa7vtMdN8TI00RwMo6jORjtnBBH2rXo1zLGJLWWZ4mJERIABDg9/cY71mweIdaNCiLEp326BF/wDEio09ArHVL2wctaXLIueUzuWlTCb9OVg/lxn3HFKnko6xfzfLWihGJMvK8449cf6FBy/l39a3anKkt47Rf8a/SnHkBgUzB71pEtbw+Tgd6PWMa2sOZkLKGyyjvJJ/1T8dzQvS4SHWXALk4jB7Z/uPsP3p9eXC28W6NiyoCkJJ5LH+qQ++alWMarqMkaS26uGmlOZ3Hr/YPYUGyPP814zuJY+dYPalJiW63BuM1ttZWhlWRTh1O4H3FNhWxTyKyJtc3LG+s72Eqq3SZJx2ccZpxJM1v1VpkssgYo6MCO+AT5+dR61k8bQpk3ZktZBKue+08H/dOLuUvpiXMUu8oykgjlB7H0ofw/69dW24t9evYE4QytIoPo2CKVO+qNt1FY36nmeABsdgwpUuN+JfUIk7mtlvEHyXO2NeWP8AHvSpVaMP4GaRG2jw1I2lycBF9B60yv5TJOQOEX6VA9BSpVJ6t8acccVjzpUqSPYBwcVkcc0qVRhXQ5j8w8IP0zxMhyO5xxXqzJlszbsct/SBjsM5/elSo1fwdmUTdOSRjJktpNwGfI96VKlWjV//2Q==" alt="7.0 Writing logo" class="w-11 h-11 rounded-[14px] object-cover block bg-white" />
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-editorial text-xl sm:text-2xl font-black tracking-tight text-slate-900">
-              <span class="bg-gradient-to-r from-indigo-600 via-sky-600 to-rose-600 bg-clip-text text-transparent">7.0</span>
-              <span>Writing</span>
-            </h1>
-            <button id="live-sync-pill" type="button" title="Trạng thái Tự động Đồng bộ Đám mây (Bấm để xem mã liên kết)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200/80 cursor-pointer hover:bg-emerald-100 transition">
-              <span id="live-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="live-sync-label">Auto-Saved</span>
-            </button>
-          </div>
-          <p class="text-xs text-slate-500 hidden sm:block">iOS 18 Spatial Glass Studio • Lưu bài, Bấm giờ &amp; Đồng bộ 2 thiết bị</p>
+        <img src="data:image/jpeg;base64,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" alt="7.0 Writing logo" class="w-9 h-9 rounded-xl object-cover border border-slate-200 shrink-0" />
+        <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 whitespace-nowrap">
+          <span class="text-indigo-600">7.0</span> Writing
+        </h1>
+        <button id="live-sync-pill" type="button" title="Trạng thái Tự động Đồng bộ Đám mây" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer hover:bg-emerald-100 transition truncate max-w-[190px]">
+          <span id="live-sync-dot" class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <span id="live-sync-label" class="truncate">Auto-Saved</span>
+        </button>
+
+        <!-- Compact Stats on Wide Screens -->
+        <div class="hidden 2xl:flex items-center gap-1.5 ml-2 text-[11px]">
+          <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold">Tổng: <span id="stat-total">0</span></span>
+          <span class="px-2 py-0.5 rounded-lg bg-cyan-50 text-cyan-800 font-bold">T1: <span id="stat-t1">0</span></span>
+          <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 font-bold">T2: <span id="stat-t2">0</span></span>
+          <span class="px-2 py-0.5 rounded-lg bg-rose-50 text-rose-800 font-bold">TB: <span id="stat-avg-band">0.0</span></span>
         </div>
       </div>
 
-      <!-- Quick Stats, Theme Swatches & Action Controls -->
-      <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-        <!-- Multi-color Quick Metrics Pills -->
-        <div class="hidden xl:flex items-center gap-2 mr-1 text-xs">
-          <div class="px-2.5 py-1 rounded-xl bg-indigo-50/90 border border-indigo-200/70 text-indigo-800 flex items-center gap-1.5">
-            <span class="font-medium">Tổng:</span>
-            <span id="stat-total" class="font-extrabold tabular-nums">0</span>
-          </div>
-          <div class="px-2.5 py-1 rounded-xl bg-cyan-50/90 border border-cyan-200/70 text-cyan-800 flex items-center gap-1.5">
-            <span class="font-medium">Task 1:</span>
-            <span id="stat-t1" class="font-extrabold tabular-nums">0</span>
-          </div>
-          <div class="px-2.5 py-1 rounded-xl bg-amber-50/90 border border-amber-200/70 text-amber-800 flex items-center gap-1.5">
-            <span class="font-medium">Task 2:</span>
-            <span id="stat-t2" class="font-extrabold tabular-nums">0</span>
-          </div>
-          <div class="px-2.5 py-1 rounded-xl bg-rose-50/90 border border-rose-200/70 text-rose-800 flex items-center gap-1.5">
-            <span class="font-medium">Band TB:</span>
-            <span id="stat-avg-band" class="font-extrabold tabular-nums">0.0</span>
-          </div>
+      <!-- Right: Essential Daily Actions on 1 Crisp Line -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Compact Palette Dots -->
+        <div class="hidden lg:flex items-center gap-1 bg-slate-100 rounded-xl px-2 py-1" title="Đổi tông màu nền">
+          <button type="button" data-theme="aurora" class="palette-swatch active" style="background:linear-gradient(135deg,#6366f1,#06b6d4,#f43f5e)"></button>
+          <button type="button" data-theme="ocean" class="palette-swatch" style="background:linear-gradient(135deg,#0284c7,#06b6d4,#10b981)"></button>
+          <button type="button" data-theme="sunset" class="palette-swatch" style="background:linear-gradient(135deg,#e11d48,#f59e0b,#8b5cf6)"></button>
+          <button type="button" data-theme="emerald" class="palette-swatch" style="background:linear-gradient(135deg,#059669,#14b8a6,#eab308)"></button>
         </div>
 
-        <!-- Chromatic Palette Switcher -->
-        <div class="hidden sm:flex items-center gap-1.5 bg-white/90 border border-slate-200/90 rounded-xl px-2.5 py-1.5" title="Đổi tông màu đa sắc">
-          <span class="text-[11px] font-semibold text-slate-500 mr-0.5">Sắc thái:</span>
-          <button type="button" data-theme="aurora" title="Aurora (Tím Indigo & Hồng Đào)" class="palette-swatch active" style="background:linear-gradient(135deg,#6366f1,#06b6d4,#f43f5e)"></button>
-          <button type="button" data-theme="ocean" title="Ocean (Xanh Đại Dương & Ngọc Lục Bảo)" class="palette-swatch" style="background:linear-gradient(135deg,#0284c7,#06b6d4,#10b981)"></button>
-          <button type="button" data-theme="sunset" title="Sunset (Cam Hoàng Hôn & Hồng San Hô)" class="palette-swatch" style="background:linear-gradient(135deg,#e11d48,#f59e0b,#8b5cf6)"></button>
-          <button type="button" data-theme="emerald" title="Mint Forest (Xanh Bạc Hà & Vàng Nắng)" class="palette-swatch" style="background:linear-gradient(135deg,#059669,#14b8a6,#eab308)"></button>
-        </div>
-
-        <!-- Backup / Restore JSON -->
-        <button id="btn-export" type="button" title="Xuất file dữ liệu dự phòng (.json)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs">
-          <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-          <span class="hidden md:inline">Sao lưu</span>
+        <button id="btn-export" type="button" title="Sao lưu ra file .json" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+          <span class="hidden xl:inline">Sao lưu</span>
         </button>
 
-        <label title="Nhập dữ liệu từ file (.json)" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-2xs">
-          <svg class="w-4 h-4 text-cyan-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-          <span class="hidden md:inline">Khôi phục</span>
+        <label title="Khôi phục từ file .json" class="hidden sm:inline-flex cursor-pointer items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          <svg class="w-3.5 h-3.5 text-cyan-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
+          <span class="hidden xl:inline">Khôi phục</span>
           <input id="input-import-json" type="file" accept=".json" class="hidden" />
         </label>
 
-        <!-- Mobile / Tablet Reader Mode Button -->
-        <button id="btn-reader-mode" type="button" title="Chế độ đọc & ôn bài (Khoá bàn phím, lật bài nhanh, tô sáng từ vựng)" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-amber-900 bg-gradient-to-r from-amber-100/90 to-yellow-100/90 border border-amber-300 hover:from-amber-200 hover:to-yellow-200 transition shadow-2xs">
-          <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+        <button id="btn-reader-mode" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-amber-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
           <span>Chế độ Đọc</span>
         </button>
 
-        <!-- Cloud Sync 2 Devices Button -->
-        <button id="btn-cloud-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-emerald-800 bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-300/80 hover:from-emerald-100 hover:to-teal-100 transition shadow-2xs">
-          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+        <button id="btn-cloud-sync" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
           <span>Đồng bộ 2 máy</span>
         </button>
 
-        <!-- Install App Button -->
-        <button id="btn-install-app" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200/80 hover:bg-indigo-100/80 transition">
-          <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
-          <span>Cài App</span>
-        </button>
+        <!-- Hidden Install App trigger kept for compatibility -->
+        <button id="btn-install-app" type="button" class="hidden">Cài App</button>
 
-        <!-- New Essay Button -->
-        <button id="btn-new-entry" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 hover:from-indigo-700 hover:to-cyan-700 active:scale-[0.99] transition shadow-sm shadow-indigo-500/25">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
+        <button id="btn-new-entry" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-xs whitespace-nowrap">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" /></svg>
           <span>Tạo bài mới</span>
         </button>
       </div>
@@ -478,7 +406,7 @@
         </div>
         <div class="relative rounded-2xl bg-white border border-indigo-200/90 p-1 pl-3.5 shadow-inner">
           <div class="absolute left-1.5 top-3 bottom-3 w-1 rounded-full bg-gradient-to-b from-indigo-500 to-violet-500"></div>
-          <textarea id="entry-prompt" rows="3" placeholder="Nhập toàn bộ đề bài IELTS Writing vào đây..." class="w-full p-3 text-[15px] font-medium leading-relaxed bg-transparent border-0 focus:ring-0 focus:shadow-none text-slate-800 placeholder-slate-400 resize-y"></textarea>
+          <textarea id="entry-prompt" rows="3" placeholder="Nhập toàn bộ đề bài IELTS Writing vào đây..." class="w-full p-3 text-[15px] font-normal leading-relaxed bg-white border-0 focus:ring-0 focus:shadow-none text-slate-950 placeholder-slate-400 resize-y"></textarea>
         </div>
       </section>
 
@@ -2559,10 +2487,10 @@
             >
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <div class="flex items-center gap-1.5">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${badgeStyle}">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold border whitespace-nowrap shrink-0 ${badgeStyle}">
                     ${badgeLabel}
                   </span>
-                  <span class="text-[11px] font-medium text-slate-500 truncate max-w-[115px]">
+                  <span class="text-[11px] font-medium text-slate-600 truncate max-w-[88px]">
                     ${item.category || ''}
                   </span>
                 </div>
