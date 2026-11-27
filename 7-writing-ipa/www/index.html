@@ -314,10 +314,10 @@
               <span class="bg-gradient-to-r from-indigo-600 via-sky-600 to-rose-600 bg-clip-text text-transparent">7.0</span>
               <span>Writing</span>
             </h1>
-            <span class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200/80">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              Auto-Saved
-            </span>
+            <button id="live-sync-pill" type="button" title="Trạng thái Tự động Đồng bộ Đám mây (Bấm để xem mã liên kết)" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gradient-to-r from-emerald-50 to-teal-50 text-emerald-700 border border-emerald-200/80 cursor-pointer hover:bg-emerald-100 transition">
+              <span id="live-sync-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="live-sync-label">Auto-Saved</span>
+            </button>
           </div>
           <p class="text-xs text-slate-500 hidden sm:block">iOS 18 Spatial Glass Studio • Lưu bài, Bấm giờ &amp; Đồng bộ 2 thiết bị</p>
         </div>
@@ -835,42 +835,42 @@
         </button>
       </div>
 
-      <!-- Mode 1: Instant Room Code Cloud Sync -->
-      <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/50 to-cyan-50/70 border border-emerald-200/90 space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-            Cách 1: Đồng bộ nhanh bằng Mã Phòng Cá Nhân (Không cần tài khoản)
+      <!-- Mode 1: Zero-Touch Real-time Auto Sync (Pair Once, Sync Forever) -->
+      <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50/95 via-teal-50/60 to-cyan-50/80 border-2 border-emerald-300/90 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-emerald-950 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+            <span>Ghép nối Tự Động 100% (Chỉ nhập mã 1 lần duy nhất)</span>
           </span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-700 border border-emerald-200">Tức thì</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white">Real-time Live Sync</span>
         </div>
-        <p class="text-xs text-slate-600 leading-relaxed">
-          Đặt một <strong>Mã phòng bí mật</strong> giống nhau trên cả máy tính và điện thoại (VD: <code class="text-emerald-800 font-bold">ielts-cua-minh-2026</code>). Bấm <strong>Đẩy lên mây</strong> ở máy tính, rồi mở điện thoại nhập đúng mã đó và bấm <strong>Tải về máy này</strong>.
+        <p class="text-xs text-slate-700 leading-relaxed">
+          Bạn chỉ cần điền cùng một <strong>Mã Liên Kết Cá Nhân</strong> vào cả Máy tính và Điện thoại rồi bấm <strong>"Bật Tự Động Đồng Bộ"</strong>. Từ đó về sau, <strong>không cần bấm bất kỳ nút nào nữa</strong>: gõ bài hay xoá bài ở máy tính là điện thoại tự cập nhật ngay lập tức như Google Docs / iCloud!
         </p>
 
-        <div class="space-y-2">
-          <label for="sync-room-code" class="block text-[11px] font-bold text-slate-700">Mã phòng đồng bộ của riêng bạn:</label>
-          <div class="flex gap-2">
-            <input id="sync-room-code" type="text" placeholder="VD: writing70-ten-ban-999" class="flex-1 px-3.5 py-2 text-xs font-bold font-mono bg-white border border-emerald-300 rounded-xl text-slate-900" />
-            <button id="btn-random-room" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700">Tạo mã ngẫu nhiên</button>
+        <div class="space-y-1.5">
+          <label for="sync-room-code" class="block text-[11px] font-extrabold text-emerald-950">Mã liên kết 2 máy của riêng bạn:</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="sync-room-code" type="text" placeholder="VD: ielts-minh-2026" class="flex-1 px-3.5 py-2.5 text-sm font-black font-mono bg-white border-2 border-emerald-400 rounded-xl text-slate-900" />
+            <button id="btn-connect-autosync" type="button" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer whitespace-nowrap">
+              Liên kết &amp; Tự động Đồng bộ
+            </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-          <button id="btn-cloud-push" type="button" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-            <span>1. Đẩy bài từ máy này lên Mây</span>
-          </button>
-          <button id="btn-cloud-pull" type="button" class="py-2.5 px-4 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border-2 border-emerald-500 font-bold text-xs transition flex items-center justify-center gap-2">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-            <span>2. Tải bài từ Mây về máy này</span>
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-200/70 text-[11px]">
+          <label class="flex items-center gap-2 cursor-pointer text-emerald-950 font-bold">
+            <input id="sync-auto-checkbox" type="checkbox" checked class="rounded border-emerald-400 text-emerald-600 focus:ring-emerald-500" />
+            <span>Tự động đồng bộ ngầm 2 chiều (Real-time)</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <button id="btn-random-room" type="button" class="text-slate-600 hover:text-indigo-700 underline font-semibold">Tạo mã ngẫu nhiên</button>
+            <span class="text-slate-300">|</span>
+            <button id="btn-cloud-push" type="button" class="text-emerald-700 hover:underline font-bold">Đẩy ngay</button>
+            <span class="text-slate-300">•</span>
+            <button id="btn-cloud-pull" type="button" class="text-cyan-700 hover:underline font-bold">Tải ngay</button>
+          </div>
         </div>
-
-        <label class="flex items-center gap-2 pt-1 cursor-pointer text-xs text-slate-700">
-          <input id="sync-auto-checkbox" type="checkbox" class="rounded border-emerald-300 text-emerald-600 focus:ring-emerald-500" />
-          <span><strong>Tự động tải bài mới nhất</strong> mỗi khi mở App trên điện thoại / máy tính</span>
-        </label>
 
         <div id="sync-status-msg" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
       </div>
@@ -1222,6 +1222,8 @@
       activeEntryId = entries[0].id;
     }
 
+    let isApplyingRemoteSync = false;
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
@@ -1233,6 +1235,10 @@
       if (indicator) {
         const now = new Date();
         indicator.textContent = `Đã lưu lúc ${now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`;
+      }
+      // Trigger automatic background cloud push if paired!
+      if (!isApplyingRemoteSync && typeof window.scheduleAutoCloudPush === 'function') {
+        window.scheduleAutoCloudPush();
       }
     }
 
@@ -3286,7 +3292,7 @@
       });
 
       // ====================================================================
-      // DUAL-ENGINE CLOUD SYNC (INSTANT KEYVALUE POINTER + NTFY FILE + TOMBSTONES)
+      // ZERO-TOUCH REAL-TIME AUTO SYNC (PAIR ONCE -> AUTO PUSH + LIVE SSE PULL)
       // ====================================================================
       const syncModal = document.getElementById('sync-modal');
       const roomInput = document.getElementById('sync-room-code');
@@ -3294,17 +3300,51 @@
       const statusMsg = document.getElementById('sync-status-msg');
       const gistTokenInput = document.getElementById('gist-token-input');
       const gistIdInput = document.getElementById('gist-id-input');
+      const liveSyncPill = document.getElementById('live-sync-pill');
+      const liveSyncDot = document.getElementById('live-sync-dot');
+      const liveSyncLabel = document.getElementById('live-sync-label');
 
       const SYNC_ROOM_KEY = '7_writing_sync_room';
       const SYNC_AUTO_KEY = '7_writing_sync_auto';
       const GIST_TOKEN_KEY = '7_writing_gist_token';
       const GIST_ID_KEY = '7_writing_gist_id';
-      const KV_APP_KEY = '06m3sd4c'; // Dedicated KeyValue bucket for instant URL pointer lookup
+      const KV_APP_KEY = '06m3sd4c';
+      const DEVICE_INSTANCE_ID = 'dev_' + Math.random().toString(36).slice(2, 9);
 
       roomInput.value = localStorage.getItem(SYNC_ROOM_KEY) || '';
-      autoCheck.checked = localStorage.getItem(SYNC_AUTO_KEY) === 'true';
+      const storedAuto = localStorage.getItem(SYNC_AUTO_KEY);
+      autoCheck.checked = storedAuto === null ? true : storedAuto === 'true';
       gistTokenInput.value = localStorage.getItem(GIST_TOKEN_KEY) || '';
       gistIdInput.value = localStorage.getItem(GIST_ID_KEY) || '';
+
+      let autoPushTimer = null;
+      let liveSseSource = null;
+      let lastAppliedFileUrl = '';
+
+      function setLiveSyncBadge(state, text) {
+        if (!liveSyncLabel || !liveSyncDot) return;
+        liveSyncLabel.textContent = text;
+        if (state === 'syncing') {
+          liveSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping';
+        } else if (state === 'synced') {
+          liveSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+        } else if (state === 'unpaired') {
+          liveSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+        } else {
+          liveSyncDot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+        }
+      }
+
+      function updateHeaderSyncBadgeState() {
+        const clean = sanitizeRoomKey(roomInput.value);
+        if (clean.length >= 3 && autoCheck.checked) {
+          setLiveSyncBadge('synced', `Auto-Sync: ${roomInput.value.trim()}`);
+        } else {
+          setLiveSyncBadge('unpaired', 'Chưa ghép nối 2 máy');
+        }
+      }
+
+      liveSyncPill?.addEventListener('click', () => syncModal.classList.remove('hidden'));
 
       function showSyncStatus(text, isError = false) {
         statusMsg.classList.remove('hidden');
@@ -3314,50 +3354,59 @@
           : 'p-2.5 rounded-xl text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300';
       }
 
-      // Smart merge entries AND respect deletedIds tombstones so deleted sample essays never reappear!
+      // Smart merge without losing active cursor focus when user is reading/idle
       function mergeRemotePayload(payload) {
         const remoteEntries = Array.isArray(payload) ? payload : payload?.entries;
         const remoteDeleted = Array.isArray(payload?.deletedIds) ? payload.deletedIds : [];
 
-        remoteDeleted.forEach((delId) => recordDeletedId(delId));
+        isApplyingRemoteSync = true;
+        try {
+          remoteDeleted.forEach((delId) => recordDeletedId(delId));
 
-        const map = new Map();
-        entries.forEach((e) => {
-          if (e && e.id && !deletedIds.includes(e.id)) {
-            map.set(e.id, e);
-          }
-        });
-
-        let updatedCount = 0;
-        if (Array.isArray(remoteEntries)) {
-          remoteEntries.forEach((rem) => {
-            if (!rem || !rem.id || deletedIds.includes(rem.id)) return;
-            const loc = map.get(rem.id);
-            if (!loc) {
-              map.set(rem.id, rem);
-              updatedCount++;
-            } else {
-              const remTime = new Date(rem.updatedAt || 0).getTime();
-              const locTime = new Date(loc.updatedAt || 0).getTime();
-              if (remTime >= locTime) {
-                map.set(rem.id, rem);
-                updatedCount++;
-              }
+          const map = new Map();
+          entries.forEach((e) => {
+            if (e && e.id && !deletedIds.includes(e.id)) {
+              map.set(e.id, e);
             }
           });
-        }
 
-        entries = Array.from(map.values()).sort(
-          (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
-        );
-        if (entries.length === 0) {
-          entries = [createBlankEntry('TASK_1')];
+          if (Array.isArray(remoteEntries)) {
+            remoteEntries.forEach((rem) => {
+              if (!rem || !rem.id || deletedIds.includes(rem.id)) return;
+              const loc = map.get(rem.id);
+              if (!loc) {
+                map.set(rem.id, rem);
+              } else {
+                const remTime = new Date(rem.updatedAt || 0).getTime();
+                const locTime = new Date(loc.updatedAt || 0).getTime();
+                if (remTime >= locTime) {
+                  map.set(rem.id, rem);
+                }
+              }
+            });
+          }
+
+          entries = Array.from(map.values()).sort(
+            (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
+          );
+          if (entries.length === 0) {
+            entries = [createBlankEntry('TASK_1')];
+          }
+          if (!entries.some((e) => e.id === activeEntryId)) {
+            activeEntryId = entries[0].id;
+          }
+          saveState();
+          renderSidebarList();
+
+          // Only refresh form inputs if user is NOT actively typing in a field right this millisecond
+          const activeTag = document.activeElement?.tagName;
+          if (activeTag !== 'TEXTAREA' && activeTag !== 'INPUT') {
+            renderActiveEntryToForm();
+          }
+          if (isReaderMode) renderReaderModeView();
+        } finally {
+          isApplyingRemoteSync = false;
         }
-        activeEntryId = entries[0].id;
-        saveState();
-        renderSidebarList();
-        renderActiveEntryToForm();
-        if (isReaderMode) renderReaderModeView();
         return entries.length;
       }
 
@@ -3365,12 +3414,51 @@
         return (code || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
       }
 
-      document.getElementById('btn-cloud-sync').addEventListener('click', () => {
-        if (!roomInput.value) {
-          const rand = 'ielts70-' + Math.random().toString(36).substring(2, 7);
-          roomInput.value = rand;
-          localStorage.setItem(SYNC_ROOM_KEY, rand);
+      // Debounced automatic background push (1.8 seconds after any edit/delete!)
+      window.scheduleAutoCloudPush = function () {
+        const cleanKey = sanitizeRoomKey(roomInput.value);
+        if (cleanKey.length < 3 || !autoCheck.checked) return;
+        setLiveSyncBadge('syncing', 'Đang đồng bộ...');
+        if (autoPushTimer) clearTimeout(autoPushTimer);
+        autoPushTimer = setTimeout(() => {
+          pushToCloudRoom(true);
+        }, 1800);
+      };
+
+      // Real-time Server-Sent Events (SSE) listener: the moment Device A saves, Device B auto-downloads immediately!
+      function startLiveSyncStream() {
+        if (liveSseSource) {
+          try { liveSseSource.close(); } catch (_) {}
+          liveSseSource = null;
         }
+        const cleanKey = sanitizeRoomKey(roomInput.value);
+        if (cleanKey.length < 3 || !autoCheck.checked || typeof EventSource === 'undefined') return;
+
+        const topic = `70writing_v2_${cleanKey}`;
+        try {
+          liveSseSource = new EventSource(`https://ntfy.sh/${topic}_ptr/sse`);
+          liveSseSource.onmessage = async (ev) => {
+            try {
+              const data = JSON.parse(ev.data || '{}');
+              const msg = JSON.parse(data.message || '{}');
+              // Ignore our own device's echo!
+              if (msg.sender === DEVICE_INSTANCE_ID) return;
+              if (msg.fileUrl && msg.fileUrl !== lastAppliedFileUrl) {
+                lastAppliedFileUrl = msg.fileUrl;
+                setLiveSyncBadge('syncing', 'Đang nhận bài mới...');
+                const fileRes = await fetch(msg.fileUrl);
+                if (fileRes.ok) {
+                  const payload = await fileRes.json();
+                  mergeRemotePayload(payload);
+                  setLiveSyncBadge('synced', `Đã đồng bộ (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})`);
+                }
+              }
+            } catch (_) {}
+          };
+        } catch (_) {}
+      }
+
+      document.getElementById('btn-cloud-sync').addEventListener('click', () => {
         syncModal.classList.remove('hidden');
       });
 
@@ -3381,25 +3469,51 @@
         const rand = 'ielts70-' + Math.random().toString(36).substring(2, 8);
         roomInput.value = rand;
         localStorage.setItem(SYNC_ROOM_KEY, rand);
-        showSyncStatus(`Đã tạo mã phòng mới: ${rand}. Hãy nhập đúng mã này trên thiết bị kia!`);
+        updateHeaderSyncBadgeState();
+        startLiveSyncStream();
+        pushToCloudRoom(false);
       });
 
-      roomInput.addEventListener('input', () => {
+      // 1-Click Connect & Enable Zero-Touch Auto-Sync
+      document.getElementById('btn-connect-autosync').addEventListener('click', async () => {
+        const cleanKey = sanitizeRoomKey(roomInput.value);
+        if (cleanKey.length < 3) {
+          showSyncStatus('Hãy nhập một mã liên kết dễ nhớ (ít nhất 3 ký tự), ví dụ: ielts-minh-2026', true);
+          return;
+        }
+        autoCheck.checked = true;
         localStorage.setItem(SYNC_ROOM_KEY, roomInput.value.trim());
+        localStorage.setItem(SYNC_AUTO_KEY, 'true');
+        updateHeaderSyncBadgeState();
+        startLiveSyncStream();
+
+        showSyncStatus('Đang ghép nối 2 chiều và gộp dữ liệu...');
+        await pullFromCloudRoom(true);
+        await pushToCloudRoom(true);
+        showSyncStatus(`Đã bật Tự Động Đồng Bộ Ngầm cho mã "${roomInput.value.trim()}"! Từ giờ bạn cứ viết hoặc xoá bài thoải mái, máy kia sẽ tự cập nhật mà không cần bấm gì nữa.`);
+      });
+
+      roomInput.addEventListener('change', () => {
+        localStorage.setItem(SYNC_ROOM_KEY, roomInput.value.trim());
+        updateHeaderSyncBadgeState();
+        startLiveSyncStream();
       });
 
       autoCheck.addEventListener('change', () => {
         localStorage.setItem(SYNC_AUTO_KEY, autoCheck.checked ? 'true' : 'false');
+        updateHeaderSyncBadgeState();
+        startLiveSyncStream();
       });
 
       async function pushToCloudRoom(silent = false) {
         const cleanKey = sanitizeRoomKey(roomInput.value);
         if (!cleanKey || cleanKey.length < 3) {
-          if (!silent) showSyncStatus('Vui lòng nhập Mã phòng đồng bộ (ít nhất 3 ký tự)!', true);
+          if (!silent) showSyncStatus('Vui lòng nhập Mã liên kết (ít nhất 3 ký tự)!', true);
           return;
         }
         localStorage.setItem(SYNC_ROOM_KEY, roomInput.value.trim());
-        if (!silent) showSyncStatus('Đang đồng bộ toàn bộ bài viết & danh sách bài đã xoá lên Đám mây...');
+        setLiveSyncBadge('syncing', 'Đang lưu mây...');
+        if (!silent) showSyncStatus('Đang đồng bộ lên Đám mây...');
 
         try {
           const topic = `70writing_v2_${cleanKey}`;
@@ -3409,7 +3523,6 @@
             entries
           });
 
-          // 1. Upload full JSON payload (including Task 1 images) as a direct cloud attachment on ntfy.sh
           const putRes = await fetch(`https://ntfy.sh/${topic}`, {
             method: 'PUT',
             headers: { 'Filename': 'vault.json' },
@@ -3418,45 +3531,46 @@
           if (!putRes.ok) throw new Error('Upload HTTP ' + putRes.status);
           const putMeta = await putRes.json();
           const directFileUrl = putMeta?.attachment?.url;
-
           if (!directFileUrl) throw new Error('Missing attachment URL');
 
-          // 2. Simultaneously store the direct attachment URL in KeyValue pointer AND publish a short text pointer message to ntfy topic so pull is 100% instant!
+          lastAppliedFileUrl = directFileUrl;
           const b64Url = btoa(directFileUrl).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
           await Promise.allSettled([
             fetch(`https://keyvalue.immanuel.co/api/KeyVal/UpdateValue/${KV_APP_KEY}/w70_${cleanKey}/${b64Url}`, {
               method: 'POST'
             }),
             fetch(`https://ntfy.sh/${topic}_ptr`, {
               method: 'POST',
-              body: JSON.stringify({ fileUrl: directFileUrl, t: Date.now() })
+              body: JSON.stringify({ fileUrl: directFileUrl, sender: DEVICE_INSTANCE_ID, t: Date.now() })
             })
           ]);
 
+          setLiveSyncBadge('synced', `Auto-Sync: ${roomInput.value.trim()}`);
           if (!silent) {
-            showSyncStatus(`Đã đẩy thành công ${entries.length} bài viết lên mã phòng "${roomInput.value.trim()}"! Mở điện thoại nhập mã này và bấm "2. Tải bài từ Mây về".`);
+            showSyncStatus(`Đã đồng bộ ${entries.length} bài viết lên mã "${roomInput.value.trim()}"!`);
           }
         } catch (err) {
-          if (!silent) showSyncStatus('Không thể kết nối máy chủ đám mây. Hãy kiểm tra mạng Internet.', true);
+          setLiveSyncBadge('error', 'Chờ mạng (Đã lưu máy)');
+          if (!silent) showSyncStatus('Hiện đang offline — bài đã lưu trên máy và sẽ tự đồng bộ khi có mạng lại.', true);
         }
       }
 
       async function pullFromCloudRoom(silent = false) {
         const cleanKey = sanitizeRoomKey(roomInput.value);
         if (!cleanKey || cleanKey.length < 3) {
-          if (!silent) showSyncStatus('Vui lòng nhập Mã phòng đồng bộ giống với máy kia!', true);
+          if (!silent) showSyncStatus('Vui lòng nhập Mã liên kết trước!', true);
           return;
         }
         localStorage.setItem(SYNC_ROOM_KEY, roomInput.value.trim());
-        if (!silent) showSyncStatus('Đang tải bản lưu mới nhất từ Đám mây...');
+        if (!silent) showSyncStatus('Đang tải dữ liệu mới nhất...');
 
         try {
           const topic = `70writing_v2_${cleanKey}`;
           let directFileUrl = null;
 
-          // 1. Try ultra-fast KeyValue pointer first
           try {
-            const kvRes = await fetch(`https://keyvalue.immanuel.co/api/KeyVal/GetValue/${KV_APP_KEY}/w70_${cleanKey}`);
+            const kvRes = await fetch(`https://keyvalue.immanuel.co/api/KeyVal/GetValue/${KV_APP_KEY}/w70_${cleanKey}?_=${Date.now()}`);
             if (kvRes.ok) {
               const rawVal = (await kvRes.text()).replace(/^"|"$/g, '').trim();
               if (rawVal && rawVal !== 'null') {
@@ -3467,7 +3581,6 @@
             }
           } catch (_) {}
 
-          // 2. Fallback to ntfy pointer stream if KeyValue wasn't reached
           if (!directFileUrl) {
             const ptrRes = await fetch(`https://ntfy.sh/${topic}_ptr/json?poll=1&since=all`);
             if (ptrRes.ok) {
@@ -3486,32 +3599,57 @@
           }
 
           if (!directFileUrl) {
-            if (!silent) showSyncStatus('Chưa tìm thấy dữ liệu trên mã phòng này. Hãy bấm "1. Đẩy bài lên Mây" ở thiết bị kia trước!', true);
+            if (!silent) showSyncStatus('Mã mới chưa có bài trên mây — hệ thống sẽ tự đẩy bài hiện tại lên.', false);
+            return;
+          }
+
+          if (silent && directFileUrl === lastAppliedFileUrl) {
+            setLiveSyncBadge('synced', `Auto-Sync: ${roomInput.value.trim()}`);
             return;
           }
 
           const fileRes = await fetch(directFileUrl);
           if (!fileRes.ok) throw new Error('File HTTP ' + fileRes.status);
           const payload = await fileRes.json();
+          lastAppliedFileUrl = directFileUrl;
 
           const totalNow = mergeRemotePayload(payload);
+          setLiveSyncBadge('synced', `Auto-Sync: ${roomInput.value.trim()}`);
           if (!silent) {
-            showSyncStatus(`Đồng bộ hoàn tất! Hiện có ${totalNow} bài viết mới nhất trên thiết bị này.`);
+            showSyncStatus(`Đồng bộ hoàn tất (${totalNow} bài viết)!`);
           }
         } catch (err) {
-          if (!silent) showSyncStatus('Lỗi khi tải dữ liệu từ đám mây. Vui lòng kiểm tra kết nối mạng.', true);
+          if (!silent) showSyncStatus('Không thể kết nối đám mây lúc này.', true);
         }
       }
 
       document.getElementById('btn-cloud-push').addEventListener('click', () => pushToCloudRoom(false));
       document.getElementById('btn-cloud-pull').addEventListener('click', () => pullFromCloudRoom(false));
 
+      // Auto-sync whenever user opens/switches back to the app on iPhone or Windows, or regains Wi-Fi/4G!
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && autoCheck.checked && sanitizeRoomKey(roomInput.value).length >= 3) {
+          pullFromCloudRoom(true);
+        }
+      });
+      window.addEventListener('focus', () => {
+        if (autoCheck.checked && sanitizeRoomKey(roomInput.value).length >= 3) {
+          pullFromCloudRoom(true);
+        }
+      });
+      window.addEventListener('online', () => {
+        if (autoCheck.checked && sanitizeRoomKey(roomInput.value).length >= 3) {
+          pullFromCloudRoom(true);
+          pushToCloudRoom(true);
+        }
+      });
+
       // GitHub Gist Permanent Cloud Sync
       document.getElementById('btn-gist-push').addEventListener('click', async () => {
         const token = gistTokenInput.value.trim();
         let gistId = gistIdInput.value.trim();
         if (!token) {
-          showSyncStatus('Vui lòng nhập GitHub Personal Access Token để lưu vào Gist!', true);
+          showSyncStatus('Vui lòng nhập GitHub Personal Access Token!', true);
           return;
         }
         localStorage.setItem(GIST_TOKEN_KEY, token);
@@ -3540,9 +3678,9 @@
           const data = await res.json();
           gistIdInput.value = data.id;
           localStorage.setItem(GIST_ID_KEY, data.id);
-          showSyncStatus(`Đã lưu vĩnh viễn lên GitHub Gist! Mã Gist ID của bạn là: ${data.id}`);
+          showSyncStatus(`Đã lưu vĩnh viễn lên GitHub Gist! Mã Gist ID: ${data.id}`);
         } catch (e) {
-          showSyncStatus('Không thể lưu lên GitHub Gist. Hãy kiểm tra lại Token hoặc Gist ID.', true);
+          showSyncStatus('Không thể lưu lên GitHub Gist.', true);
         }
       });
 
@@ -3550,7 +3688,7 @@
         const token = gistTokenInput.value.trim();
         const gistId = gistIdInput.value.trim();
         if (!gistId) {
-          showSyncStatus('Vui lòng nhập Gist ID để tải bài về!', true);
+          showSyncStatus('Vui lòng nhập Gist ID!', true);
           return;
         }
         localStorage.setItem(GIST_ID_KEY, gistId);
@@ -3568,13 +3706,15 @@
           const totalNow = mergeRemotePayload(parsed);
           showSyncStatus(`Đã đồng bộ thành công ${totalNow} bài viết từ GitHub Gist!`);
         } catch (e) {
-          showSyncStatus('Không thể tải Gist. Hãy kiểm tra lại Gist ID.', true);
+          showSyncStatus('Không thể tải Gist.', true);
         }
       });
 
-      // Auto-pull on startup if user enabled auto-sync
-      if (autoCheck.checked && roomInput.value.trim()) {
+      // Initialize Zero-Touch Live Sync on Startup
+      updateHeaderSyncBadgeState();
+      if (autoCheck.checked && sanitizeRoomKey(roomInput.value).length >= 3) {
         pullFromCloudRoom(true);
+        startLiveSyncStream();
       }
 
       // Export Backup JSON
