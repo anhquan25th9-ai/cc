@@ -1,15 +1,289 @@
-name: Build iOS IPA (Pure Apple Native - Zero Dependencies)
+name: Build iPhone IPA & Windows EXE (7.0 Writing)
 
 on:
   push:
   workflow_dispatch:
 
 concurrency:
-  group: build-ios-ipa
+  group: build-all-apps
   cancel-in-progress: false
 
 jobs:
-  build-ipa:
+  # =========================================================================
+  # JOB 1: ĐÓNG GÓI PHẦN MỀM WINDOWS (.EXE TỰ TẠO ICON RA MÀN HÌNH DESKTOP)
+  # =========================================================================
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Native Windows App (7.0-Writing.exe) & 1-Click Setup.exe
+        shell: powershell
+        run: |
+          $ErrorActionPreference = "Stop"
+          $OutDir = "$env:RUNNER_TEMP\WinBuild\7.0 Writing"
+          $WwwDir = "$OutDir\www\icons"
+          New-Item -ItemType Directory -Force -Path $WwwDir | Out-Null
+
+          # 1. Tìm file HTML ứng dụng trong repo và copy vào www
+          $HtmlFile = Get-ChildItem -Path . -Recurse -Filter "*.html" | Where-Object { $_.FullName -notmatch "WinBuild" } | Select-Object -First 1
+          if ($HtmlFile) {
+            Copy-Item $HtmlFile.FullName "$OutDir\www\index.html" -Force
+          } else {
+            Set-Content -Path "$OutDir\www\index.html" -Value "<h1>7.0 Writing</h1>" -Encoding UTF8
+          }
+
+          Get-ChildItem -Path . -Recurse -Include "tailwindcss.min.js","manifest.webmanifest","sw.js" | Where-Object { $_.FullName -notmatch "WinBuild" } | ForEach-Object {
+            Copy-Item $_.FullName "$OutDir\www\" -Force
+          }
+          Get-ChildItem -Path . -Recurse -Include "*.png","*.jpg","*.jpeg" | Where-Object { $_.FullName -notmatch "WinBuild" } | ForEach-Object {
+            Copy-Item $_.FullName "$WwwDir\" -Force
+          }
+
+          # 2. Nếu chưa có tailwindcss.min.js nội bộ thì tải luôn vào gói .EXE để chạy 100% Offline!
+          if (-not (Test-Path "$OutDir\www\tailwindcss.min.js")) {
+            Invoke-WebRequest -Uri "https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js" -OutFile "$OutDir\www\tailwindcss.min.js"
+          }
+          $IdxContent = Get-Content "$OutDir\www\index.html" -Raw -Encoding UTF8
+          $IdxContent = $IdxContent.Replace("https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js", "tailwindcss.min.js")
+          Set-Content -Path "$OutDir\www\index.html" -Value $IdxContent -Encoding UTF8
+
+          # 3. Tạo file Icon chuẩn Windows (.ico 256x256) từ ảnh chú cún
+          Add-Type -AssemblyName System.Drawing
+          $IcoPath = "$OutDir\app.ico"
+          $ImgFile = Get-ChildItem -Path $WwwDir -Include "*.png","*.jpg","*.jpeg" -Recurse | Select-Object -First 1
+
+          $Bitmap = $null
+          if ($ImgFile) {
+            $Bitmap = New-Object System.Drawing.Bitmap($ImgFile.FullName)
+          } else {
+            if ($IdxContent -match 'data:image/(?:jpeg|png);base64,([A-Za-z0-9+/=]+)') {
+              $Bytes = [Convert]::FromBase64String($Matches[1])
+              $Ms = New-Object System.IO.MemoryStream(,$Bytes)
+              $Bitmap = New-Object System.Drawing.Bitmap($Ms)
+            }
+          }
+          if (-not $Bitmap) {
+            $Bitmap = New-Object System.Drawing.Bitmap(256, 256)
+          }
+
+          $Resized = New-Object System.Drawing.Bitmap($Bitmap, (New-Object System.Drawing.Size(256, 256)))
+          $PngMs = New-Object System.IO.MemoryStream
+          $Resized.Save($PngMs, [System.Drawing.Imaging.ImageFormat]::Png)
+          $PngBytes = $PngMs.ToArray()
+
+          $IcoFs = [System.IO.File]::Create($IcoPath)
+          $Bw = New-Object System.IO.BinaryWriter($IcoFs)
+          $Bw.Write([UInt16]0)
+          $Bw.Write([UInt16]1)
+          $Bw.Write([UInt16]1)
+          $Bw.Write([Byte]0)
+          $Bw.Write([Byte]0)
+          $Bw.Write([Byte]0)
+          $Bw.Write([Byte]0)
+          $Bw.Write([UInt16]1)
+          $Bw.Write([UInt16]32)
+          $Bw.Write([UInt32]$PngBytes.Length)
+          $Bw.Write([UInt32]22)
+          $Bw.Write($PngBytes)
+          $Bw.Close()
+          $IcoFs.Close()
+
+          # 4. Tải thư viện Microsoft.Web.WebView2 chính chủ của Microsoft
+          $NugetZip = "$env:RUNNER_TEMP\webview2.zip"
+          Invoke-WebRequest -Uri "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2592.51" -OutFile $NugetZip
+          Expand-Archive -Path $NugetZip -DestinationPath "$env:RUNNER_TEMP\wv2" -Force
+
+          Copy-Item "$env:RUNNER_TEMP\wv2\lib\net462\Microsoft.Web.WebView2.Core.dll" "$OutDir\" -Force
+          Copy-Item "$env:RUNNER_TEMP\wv2\lib\net462\Microsoft.Web.WebView2.WinForms.dll" "$OutDir\" -Force
+          Copy-Item "$env:RUNNER_TEMP\wv2\runtimes\win-x64\native\WebView2Loader.dll" "$OutDir\" -Force
+
+          # 5. Biên dịch phần mềm 7.0-Writing.exe bằng C# gốc của Windows
+          $CsCode = @'
+          using System;
+          using System.Drawing;
+          using System.IO;
+          using System.Windows.Forms;
+          using Microsoft.Web.WebView2.Core;
+          using Microsoft.Web.WebView2.WinForms;
+
+          namespace Writing70Desktop
+          {
+              public class MainForm : Form
+              {
+                  private WebView2 webView;
+
+                  public MainForm()
+                  {
+                      this.Text = "7.0 Writing — IELTS Writing Studio";
+                      this.Width = 1380;
+                      this.Height = 880;
+                      this.MinimumSize = new Size(420, 600);
+                      this.StartPosition = FormStartPosition.CenterScreen;
+                      this.BackColor = Color.FromArgb(238, 242, 255);
+
+                      string icoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "app.ico");
+                      if (File.Exists(icoPath))
+                      {
+                          this.Icon = new Icon(icoPath);
+                      }
+
+                      webView = new WebView2();
+                      webView.Dock = DockStyle.Fill;
+                      this.Controls.Add(webView);
+                      this.Load += MainForm_Load;
+                  }
+
+                  private async void MainForm_Load(object sender, EventArgs e)
+                  {
+                      try
+                      {
+                          string userDataFolder = Path.Combine(
+                              Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                              "Writing70Studio"
+                          );
+                          Directory.CreateDirectory(userDataFolder);
+
+                          var env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
+                          await webView.EnsureCoreWebView2Async(env);
+
+                          webView.CoreWebView2.Settings.AreDefaultContextMenusEnabled = true;
+                          webView.CoreWebView2.Settings.IsZoomControlEnabled = true;
+
+                          string wwwFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "www");
+                          webView.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                              "app.writing70.local",
+                              wwwFolder,
+                              CoreWebView2HostResourceAccessKind.Allow
+                          );
+
+                          webView.CoreWebView2.Navigate("https://app.writing70.local/index.html");
+                      }
+                      catch (Exception ex)
+                      {
+                          MessageBox.Show("Lỗi khởi tạo WebView2: " + ex.Message, "7.0 Writing");
+                      }
+                  }
+
+                  [STAThread]
+                  public static void Main()
+                  {
+                      Application.EnableVisualStyles();
+                      Application.SetCompatibleTextRenderingDefault(false);
+                      Application.Run(new MainForm());
+                  }
+              }
+          }
+          '@
+          Set-Content -Path "$env:RUNNER_TEMP\Program.cs" -Value $CsCode -Encoding UTF8
+
+          $CscPath = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $CscPath /target:winexe `
+            /platform:x64 `
+            /out:"$OutDir\7.0-Writing.exe" `
+            /win32icon:"$IcoPath" `
+            /r:"System.dll" `
+            /r:"System.Drawing.dll" `
+            /r:"System.Windows.Forms.dll" `
+            /r:"$OutDir\Microsoft.Web.WebView2.Core.dll" `
+            /r:"$OutDir\Microsoft.Web.WebView2.WinForms.dll" `
+            "$env:RUNNER_TEMP\Program.cs"
+
+          # 6. Đóng gói thành 1 file Setup duy nhất: 7.0-Writing-Windows-Setup.exe
+          $PayloadZip = "$env:RUNNER_TEMP\payload_app.zip"
+          Compress-Archive -Path "$OutDir\*" -DestinationPath $PayloadZip -Force
+
+          $InstallerCs = @'
+          using System;
+          using System.Diagnostics;
+          using System.IO;
+          using System.IO.Compression;
+          using System.Reflection;
+          using System.Windows.Forms;
+
+          class SetupProgram
+          {
+              [STAThread]
+              static void Main()
+              {
+                  Application.EnableVisualStyles();
+                  try
+                  {
+                      string installDir = Path.Combine(
+                          Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                          "Programs",
+                          "7.0 Writing"
+                      );
+                      if (Directory.Exists(installDir))
+                      {
+                          try { Directory.Delete(installDir, true); } catch {}
+                      }
+                      Directory.CreateDirectory(installDir);
+
+                      string tempZip = Path.Combine(Path.GetTempPath(), "w70_setup_" + Guid.NewGuid().ToString("N") + ".zip");
+                      using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("payload_app.zip"))
+                      using (FileStream fs = File.Create(tempZip))
+                      {
+                          s.CopyTo(fs);
+                      }
+
+                      ZipFile.ExtractToDirectory(tempZip, installDir);
+                      File.Delete(tempZip);
+
+                      string exePath = Path.Combine(installDir, "7.0-Writing.exe");
+                      string icoPath = Path.Combine(installDir, "app.ico");
+
+                      string desktopLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "7.0 Writing.lnk");
+                      string startMenuLink = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "7.0 Writing.lnk");
+
+                      Type shellType = Type.GetTypeFromProgID("WScript.Shell");
+                      dynamic shell = Activator.CreateInstance(shellType);
+
+                      foreach (string lnk in new[] { desktopLink, startMenuLink })
+                      {
+                          var sc = shell.CreateShortcut(lnk);
+                          sc.TargetPath = exePath;
+                          sc.WorkingDirectory = installDir;
+                          sc.IconLocation = icoPath;
+                          sc.Description = "7.0 Writing — IELTS Writing Studio";
+                          sc.Save();
+                      }
+
+                      Process.Start(exePath);
+                  }
+                  catch (Exception ex)
+                  {
+                      MessageBox.Show("Lỗi khi cài đặt: " + ex.Message, "7.0 Writing Setup");
+                  }
+              }
+          }
+          '@
+          Set-Content -Path "$env:RUNNER_TEMP\Setup.cs" -Value $InstallerCs -Encoding UTF8
+
+          $SetupExe = "$env:RUNNER_TEMP\7.0-Writing-Windows-Setup.exe"
+          & $CscPath /target:winexe `
+            /platform:x64 `
+            /out:"$SetupExe" `
+            /win32icon:"$IcoPath" `
+            /resource:"$PayloadZip,payload_app.zip" `
+            /r:"System.dll" `
+            /r:"System.IO.Compression.dll" `
+            /r:"System.IO.Compression.FileSystem.dll" `
+            /r:"System.Windows.Forms.dll" `
+            /r:"Microsoft.CSharp.dll" `
+            "$env:RUNNER_TEMP\Setup.cs"
+
+      - name: Upload Windows Installer (.EXE) Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 7.0-Writing-Windows-Setup-EXE
+          path: ${{ runner.temp }}/7.0-Writing-Windows-Setup.exe
+
+  # =========================================================================
+  # JOB 2: ĐÓNG GÓI PHẦN MỀM IPHONE (.IPA CHO SIDELOADLY / ALTSTORE / ESIGN)
+  # =========================================================================
+  build-ios-ipa:
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -21,7 +295,6 @@ jobs:
           APP_DIR="$RUNNER_TEMP/Payload/Writing70.app"
           mkdir -p "$APP_DIR/www/icons"
 
-          # 1. Copy file HTML và các file đi kèm vào trong App
           HTML_FILE=$(find . -maxdepth 3 -name "*.html" | head -n 1)
           if [ -n "$HTML_FILE" ]; then
             cp "$HTML_FILE" "$APP_DIR/www/index.html"
@@ -34,7 +307,11 @@ jobs:
           find . -maxdepth 3 -name "sw.js" -exec cp {} "$APP_DIR/www/" \; 2>/dev/null || true
           find . -maxdepth 3 -name "*.png" -exec cp {} "$APP_DIR/www/icons/" \; 2>/dev/null || true
 
-          # 2. Tạo mã nguồn Objective-C + WKWebView gốc của Apple
+          if [ ! -f "$APP_DIR/www/tailwindcss.min.js" ]; then
+            curl -sL "https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js" -o "$APP_DIR/www/tailwindcss.min.js"
+          fi
+          sed -i '' 's|https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js|tailwindcss.min.js|g' "$APP_DIR/www/index.html" || true
+
           cat > "$RUNNER_TEMP/main.m" << 'EOF'
           #import <UIKit/UIKit.h>
           #import <WebKit/WebKit.h>
@@ -85,7 +362,6 @@ jobs:
           }
           EOF
 
-          # 3. Biên dịch ra Binary Mach-O arm64 thật bằng clang của Xcode
           SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
           xcrun --sdk iphoneos clang \
             -arch arm64 \
@@ -101,7 +377,6 @@ jobs:
 
           chmod +x "$APP_DIR/Writing70"
 
-          # 4. Tạo AppIcon bằng công cụ `sips` gốc của macOS (Không dùng Python/PIL!)
           SRC_ICON=$(find . -maxdepth 3 \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) | head -n 1)
           if [ -n "$SRC_ICON" ]; then
             sips -s format png -z 120 120 "$SRC_ICON" --out "$APP_DIR/AppIcon60x60@2x.png" >/dev/null 2>&1 || true
@@ -110,7 +385,6 @@ jobs:
             sips -s format png -z 167 167 "$SRC_ICON" --out "$APP_DIR/AppIcon83.5x83.5@2x~ipad.png" >/dev/null 2>&1 || true
           fi
 
-          # 5. Tạo Info.plist & PkgInfo
           cat > "$APP_DIR/Info.plist" << 'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -168,15 +442,12 @@ jobs:
           EOF
 
           echo -n "APPL????" > "$APP_DIR/PkgInfo"
-
-          # 6. Ký Ad-hoc bằng codesign của Apple để Sideloadly đọc và ký đè 100% không lỗi
           codesign --force --deep --sign - "$APP_DIR"
 
-          # 7. Đóng gói thành 7.0-Writing.ipa
           cd "$RUNNER_TEMP"
           zip -qry 7.0-Writing.ipa Payload
 
-      - name: Upload 7.0-Writing.ipa Artifact
+      - name: Upload iPhone App (.IPA) Artifact
         uses: actions/upload-artifact@v4
         with:
           name: 7.0-Writing-iOS-IPA
